@@ -1,0 +1,32 @@
+[package]
+name = "ellis-src"
+license = "MIT"
+authors = ["Bethany Davis <ellis@despoena.com>"]
+description = "Shared standard library"
+repository = "https://github.com/countessellis/ellis-src"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "ellis_src"
+path = "src/lib.rs"
+
+[dependencies]
+log = "0.4"
+
+[build-dependencies]
+chrono = "0.4"
+
+[profile.dev]
+opt-level = 1
+debug = true
+
+[profile.release]
+opt-level = 3
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"
+debug-assertions = false
+overflow-checks = false
+package."*".opt-level = "s"
