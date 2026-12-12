@@ -12,7 +12,9 @@ name = "ellis_std"
 path = "src/lib.rs"
 
 [dependencies]
+httparse = "1.10"
 log = "0.4"
+tungstenite = "0.30"
 
 [build-dependencies]
 chrono = "0.4"
