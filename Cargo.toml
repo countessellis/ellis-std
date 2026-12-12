@@ -1,5 +1,5 @@
 [package]
-name = "ellis-src"
+name = "ellis-std"
 license = "MIT"
 authors = ["Bethany Davis <ellis@despoena.com>"]
 description = "Shared standard library"
