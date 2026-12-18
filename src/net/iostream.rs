@@ -1,6 +1,11 @@
-use std::io::{self,Cursor,Read,Write};
-use std::net::{SocketAddr,TcpStream};
-use std::time::Duration;
+use std::{
+  io::{self,Read,Write},
+  net::{SocketAddr,TcpStream},
+  time::Duration,
+};
+#[cfg(feature = "websocket")]
+use std::io::Cursor;
+#[cfg(feature = "websocket")]
 use tungstenite::{protocol::Role, WebSocket};
 
 ///////////// IoStream
@@ -33,6 +38,7 @@ pub struct HttpRequest {
   pub headers: Vec<(String, String)>,
   pub remote_addr: Option<SocketAddr>,
   stream: Box<dyn IoStream>,
+  #[cfg(feature = "websocket")]
   leftover: Vec<u8>,
 }
 
@@ -69,6 +75,7 @@ impl HttpRequest {
     let method = req.method.unwrap_or("GET").to_string();
     let url = req.path.unwrap_or("/").to_string();
     let owned_headers = req.headers.iter().map(|h| { (h.name.to_string(),String::from_utf8_lossy(h.value).trim().to_string()) }).collect();
+    #[cfg(feature = "websocket")]
     let leftover = buf[header_end..].to_vec();
     Ok(Self {
       method:      method,
@@ -76,6 +83,7 @@ impl HttpRequest {
       headers:     owned_headers,
       remote_addr: remote_addr,
       stream:      stream,
+      #[cfg(feature = "websocket")]
       leftover:    leftover,
     })
   }
@@ -91,6 +99,7 @@ impl HttpRequest {
     self.stream.flush()
   }
 
+  #[cfg(feature = "websocket")]
   pub fn upgrade_websocket(mut self, accept_key: &str, server_header: &str, read_timeout: Duration) -> io::Result<WebSocket<Box<dyn IoStream>>> {
     let response = format!(
       "HTTP/1.1 101 Switching Protocols\r\n\
@@ -112,11 +121,13 @@ impl HttpRequest {
   }
 }
 
+#[cfg(feature = "websocket")]
 struct LeftoverStream {
   leftover: Cursor<Vec<u8>>,
   stream: Box<dyn IoStream>,
 }
 
+#[cfg(feature = "websocket")]
 impl Read for LeftoverStream {
   fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
     let n = self.leftover.read(buf)?;
@@ -125,12 +136,14 @@ impl Read for LeftoverStream {
   }
 }
 
+#[cfg(feature = "websocket")]
 impl Write for LeftoverStream {
   fn write(&mut self, buf: &[u8]) -> io::Result<usize> { self.stream.write(buf) }
 
   fn flush(&mut self) -> io::Result<()> { self.stream.flush() }
 }
 
+#[cfg(feature = "websocket")]
 impl IoStream for LeftoverStream {
   fn set_read_timeout(&self, dur: Option<Duration>) -> io::Result<()> { self.stream.set_read_timeout(dur) }
 

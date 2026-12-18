@@ -11,13 +11,20 @@ edition = "2024"
 name = "ellis_std"
 path = "src/lib.rs"
 
+[features]
+default = ["secretsdb"]
+secretsdb = ["dep:openssl","dep:tar","dep:zeroize","dep:zstd"]
+websocket = ["dep:tungstenite"]
+
 [dependencies]
+crossbeam-channel = "0.5.17"
 httparse = "1.10"
 log = "0.4"
-tungstenite = "0.30"
-
-[build-dependencies]
-chrono = "0.4"
+openssl = { version = "0.10", features = ["vendored"], optional = true }
+tar = { version = "0.4", optional = true }
+tungstenite = { version = "0.30", optional = true }
+zeroize = { version = "1.9", optional = true }
+zstd = { version = "0.14", optional = true }
 
 [profile.dev]
 opt-level = 1
