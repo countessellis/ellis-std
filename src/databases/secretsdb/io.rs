@@ -1,3 +1,4 @@
+use chrono::Utc;
 use openssl::{
   rand::rand_bytes,
   symm::{Cipher,decrypt_aead,encrypt_aead},
@@ -137,6 +138,8 @@ impl SecretsDB {
     }
     Ok(Self {
       path:      path.clone(),
+      pending:   false,
+      last_save: Utc::now().timestamp_millis() as u64,
       secrets:   secrets,
       artifacts: artifacts,
       kek:       Some(kek),

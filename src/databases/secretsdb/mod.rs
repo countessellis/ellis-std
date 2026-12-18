@@ -1,7 +1,10 @@
 pub mod artifacts;
 pub mod defaults;
+pub mod engine;
+pub mod housekeeping;
 pub mod io;
 pub mod key;
+pub mod protocol;
 pub mod secrets;
 pub mod secretsdb;
 

@@ -42,5 +42,11 @@ impl SecretsDB {
     key.copy_from_slice(&plaintext);
     Ok((key, (salt, kek)))
   }
+
+  pub(super) fn derive_kek(passphrase: &str, salt: &[u8;SALT_LEN]) -> Result<Zeroizing<[u8;AES_256_KEY_LEN]>,String> {
+    let mut kek = Zeroizing::new([0u8;AES_256_KEY_LEN]);
+    pbkdf2_hmac(passphrase.as_bytes(),salt,ITERATIONS,MessageDigest::sha256(),&mut *kek).map_err(|err| format!("Failed to derive KEK: {}", err))?;
+    Ok(kek)
+  }
 }
 
