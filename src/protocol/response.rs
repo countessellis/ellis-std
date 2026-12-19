@@ -6,7 +6,7 @@ use crate::collections::Config;
 
 ///////////// SubsystemResponse
 
-#[derive(Debug, Clone)]
+#[derive(Debug,Clone)]
 pub enum SubsystemResponse {
   Bytes(Vec<u8>),
   Config(Config),

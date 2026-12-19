@@ -25,12 +25,51 @@ impl Subsystems {
     rx
   }
 
+  pub fn join(&mut self, name: &str, channel: &Sender<SubsystemRequest>) {
+    self.subsystems.insert(name.to_string(),channel.clone());
+  }
+
   pub fn channel(&mut self, name: &str) -> Sender<SubsystemRequest> {
     self.subsystems.entry(name.to_string()).or_insert_with(|| {
       log::warn!("Subsystem {} not found. Creating a disconnected fallback.",name);
       let (tx,rx) = unbounded::<SubsystemRequest>();
       std::mem::drop(rx); 
       tx
+    }).clone()
+  }
+}  
+
+///////////// SubsystemListeners
+
+#[derive(Debug, Clone)]
+pub struct SubsystemListeners {
+  listeners: HashMap<String,Receiver<SubsystemRequest>>,
+}
+
+impl Default for SubsystemListeners {
+  fn default() -> Self {
+    Self { listeners: HashMap::new() }
+  }
+}
+
+impl SubsystemListeners {
+  pub fn add(&mut self, name: &str) -> Sender<SubsystemRequest> {
+    log::info!("Adding {} listener.",name);
+    let (tx,rx) = unbounded::<SubsystemRequest>();
+    self.listeners.insert(name.to_string(),rx);
+    tx
+  }
+
+  pub fn join(&mut self, name: &str, channel: &Receiver<SubsystemRequest>) {
+    self.listeners.insert(name.to_string(),channel.clone());
+  }
+
+  pub fn channel(&mut self, name: &str) -> Receiver<SubsystemRequest> {
+    self.listeners.entry(name.to_string()).or_insert_with(|| {
+      log::warn!("Listener {} not found. Creating a disconnected fallback.",name);
+      let (tx,rx) = unbounded::<SubsystemRequest>();
+      std::mem::drop(tx); 
+      rx
     }).clone()
   }
 }  

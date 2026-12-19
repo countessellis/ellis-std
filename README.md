@@ -55,6 +55,12 @@ The databases module includes the following database implementations for reuse i
 * SecretDB - A secret vault for consistent implementation across my projects, as well as stand alone in Bazeries' Bier.
 * SpatialDB - not yet imported - A custom spatial database written for KESTREL, imported here to allow use in other applications.
 
+### Interfaces
+
+The interfaces module includes interface subsystems that send requests to the main thread.
+
+* CLI - Command line interface that interacts with the user in prompts and responses.
+
 ### Net
 
 The net module includes the following network objects, for reuse across applications addressing limitations of alternatives, as well as re-exports std::net::* and some OS specific objects:

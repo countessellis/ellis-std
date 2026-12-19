@@ -4,4 +4,4 @@ pub mod subsystems;
 
 pub use request::SubsystemRequest;
 pub use response::SubsystemResponse;
-pub use subsystems::Subsystems;
+pub use subsystems::{SubsystemListeners,Subsystems};
