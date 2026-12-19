@@ -1,10 +1,12 @@
 use chrono::Utc;
 use crossbeam_channel::Receiver;
 use openssl::rand::rand_bytes;
-use std::thread;
+use std::{
+  fs,
+  path::Path,
+  thread,
+};
 use zeroize::Zeroizing;
-
-use super::*;
 
 use super::defaults::*;
 use super::protocol::*;
@@ -21,13 +23,21 @@ pub struct SecretsDB {
 }
 
 impl SecretsDB {
-  pub fn new(path: &String, passphrase: &String, requests: Receiver<SubsystemRequest>) -> Result<(),String> {
+  pub fn init(path: &String, passphrase: &String, requests: Receiver<SubsystemRequest>) -> Result<(),String> {
     log::info!("Initializing vault...");
     let mut db: Self = match Self::load(path,passphrase) {
       Ok(db) => db,
       Err(err) => {
         if std::path::Path::new(path).exists() {
           return Err(err);
+        }
+        if let Some(parent) = Path::new(&path).parent() {
+          if !parent.as_os_str().is_empty() {
+            match fs::create_dir_all(parent) {
+              Ok(()) => log::info!("Created directory {} if absent.", parent.display()),
+              Err(err) => log::error!("Failed to create directory {}: {}", parent.display(), err),
+            }
+          }
         }
         log::info!("No existing vault at {}, initializing new vault.", path);
         let mut salt = [0u8; SALT_LEN];
@@ -53,8 +63,9 @@ impl SecretsDB {
     Ok(())
   }
 
-  pub fn insert_secret(&mut self, label: &String, key: &String, value: &String) -> Option<Secret> {
-    let old: Option<Secret> = self.secrets.insert(label,key,value);
+  pub fn insert_secret(&mut self, label: &String, secret: &Secret) -> Option<Secret> {
+    log::debug!("Inserting new secret labeled '{}'",label);
+    let old: Option<Secret> = self.secrets.insert(label,secret);
     self.pending = true;
     old
   }
@@ -64,6 +75,7 @@ impl SecretsDB {
   }
 
   pub fn insert_artifact(&mut self, label: &String, format: &ArtifactFormat, artifact: &Vec<u8>) -> Option<Artifact> {
+    log::debug!("Inserting new artifact labeled '{}'",label);
     let old: Option<Artifact> = self.artifacts.insert(label,format,artifact);
     self.pending = true;
     old

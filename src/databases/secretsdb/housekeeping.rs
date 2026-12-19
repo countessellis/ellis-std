@@ -8,8 +8,10 @@ use super::defaults::*;
 
 impl SecretsDB {
   pub(crate) fn housekeeping(&mut self) {
-    if self.pending && (Utc::now().timestamp_millis() as u64) - self.last_save > MIN_SAVE {
-      
+    let now: u64 = Utc::now().timestamp_millis() as u64;
+    if self.pending && now - self.last_save > MIN_SAVE {
+      self.save();
+      self.last_save = now;
     }
   }
 }

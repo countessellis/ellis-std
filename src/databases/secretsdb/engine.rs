@@ -14,6 +14,11 @@ impl SecretsDB {
         match request.operation.downcast::<SecretsDBOperation>() {
           Ok(operation) => {
             let response: SubsystemResponse = match *operation.clone() {
+              SecretsDBOperation::InsertSecret { label, secret } => {
+                log::debug!("Received request to add secret labeled '{}'.",label);
+                let _ = self.insert_secret(&label,&secret);
+                SubsystemResponse::Ok
+              },
               SecretsDBOperation::Exit => {
                 exit = true;
                 SubsystemResponse::Exit

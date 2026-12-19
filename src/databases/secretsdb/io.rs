@@ -3,6 +3,7 @@ use openssl::{
   rand::rand_bytes,
   symm::{Cipher,decrypt_aead,encrypt_aead},
 };
+use secrecy::ExposeSecret;
 use std::{
   fmt::Write,
   fs,
@@ -79,6 +80,7 @@ impl SecretsDB {
       Ok(bytes) => bytes,
       Err(err) => return Err(format!("Decryption failed (Tampering or file corruption detected): {:?}", err)),
     };
+    drop(aes_key);
     let cursor = Cursor::new(bytes);
     let decompressor = match Decoder::new(cursor) {
       Ok(decompressor) => decompressor,
@@ -133,7 +135,7 @@ impl SecretsDB {
         log::warn!("Failed to extract creds, expected three arguments, recieved {}, skipping line",parts.len());
         continue;
       }
-      secrets.insert(&parts[0].to_string(),&parts[1].to_string(),&parts[2].to_string());
+      secrets.insert(&parts[0].to_string(),&Secret::new(&parts[1].to_string(),&parts[2].to_string()));
       log::debug!("Added new creds from vault file: {}",parts[0]);
     }
     Ok(Self {
@@ -151,7 +153,7 @@ impl SecretsDB {
     let mut secrets = Zeroizing::new(String::new());
     for (label,secret) in &self.secrets.secrets {
       log::debug!("Adding {} to vault file.",label);
-      let _ = writeln!(secrets,"{},{},{}", label, secret.key, secret.value);
+      let _ = writeln!(*secrets,"{},{},{}",label,secret.key,secret.value.expose_secret());
     }
     let encoder = match Encoder::new(Vec::new(),15) {
       Ok(encoder) => encoder,
@@ -173,12 +175,13 @@ impl SecretsDB {
     for (label,artifact) in &self.artifacts.artifacts {
       log::debug!("Adding artifact {} to archive.", label);
       let format_bytes = artifact.format.encode().to_be_bytes();
-      let total_size = (format_bytes.len()+artifact.artifact.len()) as u64;
+      let bytes = artifact.artifact.expose_secret();
+      let total_size = (format_bytes.len()+bytes.len()) as u64;
       let mut header = Header::new_gnu();
       header.set_size(total_size);
       header.set_mode(0o600);
       header.set_cksum();
-      let mut reader = format_bytes.as_slice().chain(artifact.artifact.as_slice());
+      let mut reader = format_bytes.as_slice().chain(bytes);
       if let Err(err) = archive.append_data(&mut header,&label,&mut reader) {
         log::warn!("Failed to write artifact '{}' to archive: {}",label,err);
         return;

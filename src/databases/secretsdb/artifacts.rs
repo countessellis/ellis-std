@@ -1,3 +1,5 @@
+use secrecy::{ExposeSecret, SecretSlice};
+
 use crate::collections::HashMap;
 
 ///////////// ArtifactFormat
@@ -39,10 +41,19 @@ impl ArtifactFormat {
 
 ///////////// Artifact
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Artifact {
   pub format:   ArtifactFormat,
-  pub artifact: Vec<u8>,
+  pub artifact: SecretSlice<u8>,
+}
+
+impl Clone for Artifact {
+  fn clone(&self) -> Self {
+    Self {
+      format: self.format.clone(),
+      artifact: SecretSlice::from(self.artifact.expose_secret().to_vec()),
+    }
+  }
 }
 
 ///////////// Artifacts
@@ -60,7 +71,7 @@ impl Default for Artifacts {
 
 impl Artifacts {
   pub(super) fn insert(&mut self, label: &String, format: &ArtifactFormat, artifact: &Vec<u8>) -> Option<Artifact> {
-    let artifact: Artifact = Artifact { format: format.clone(), artifact: artifact.clone() };
+    let artifact: Artifact = Artifact { format: format.clone(), artifact: SecretSlice::from(artifact.clone()) };
     self.artifacts.insert(label.clone(),artifact)
   }
 

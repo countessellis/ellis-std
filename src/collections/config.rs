@@ -6,7 +6,7 @@ use std::{
   path::Path,
 };
 
-use super::util;
+use crate::util;
 
 ///////////// Configurator
 

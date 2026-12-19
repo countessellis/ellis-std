@@ -13,7 +13,7 @@ path = "src/lib.rs"
 
 [features]
 default = ["secretsdb"]
-secretsdb = ["dep:crossbeam-channel","dep:openssl","dep:tar","dep:zeroize","dep:zstd"]
+secretsdb = ["dep:crossbeam-channel","dep:openssl","dep:secrecy","dep:tar","dep:zeroize","dep:zstd"]
 websocket = ["dep:tungstenite"]
 
 [dependencies]
@@ -22,8 +22,10 @@ crossbeam-channel = { version = "0.5", optional = true }
 httparse = "1.10"
 log = "0.4"
 openssl = { version = "0.10", features = ["vendored"], optional = true }
+secrecy = { version = "0.10", optional = true }
 tar = { version = "0.4", optional = true }
 tungstenite = { version = "0.30", optional = true }
+url = "2.5"
 zeroize = { version = "1.9", optional = true }
 zstd = { version = "0.14", optional = true }
 
