@@ -13,22 +13,24 @@ path = "src/lib.rs"
 
 [features]
 default = ["full"]
-full = ["cert-auth","secretsdb","websocket"]
-secretsdb = ["dep:crossbeam-channel","dep:openssl","dep:secrecy","dep:tar","dep:zeroize","dep:zstd"]
-cert-auth = ["dep:openssl"]
+full = ["cert-auth","secretsdb","tls","websocket"]
+cert-auth = ["tls"]
+secretsdb = ["tls","dep:tar","dep:zstd"]
+tls = ["dep:openssl"]
 websocket = ["dep:tungstenite"]
 
 [dependencies]
 chrono = "0.4.46"
-crossbeam-channel = { version = "0.5", optional = true }
+crossbeam-channel = { version = "0.5" }
 httparse = "1.10"
 log = "0.4"
 openssl = { version = "0.10", features = ["vendored"], optional = true }
-secrecy = { version = "0.10", optional = true }
+rpassword = "7.5"
+secrecy = { version = "0.10" }
 tar = { version = "0.4", optional = true }
 tungstenite = { version = "0.30", optional = true }
 url = "2.5"
-zeroize = { version = "1.9", optional = true }
+zeroize = { version = "1.9" }
 zstd = { version = "0.14", optional = true }
 
 [profile.dev]

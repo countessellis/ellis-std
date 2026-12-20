@@ -1,9 +1,11 @@
+#[cfg(feature = "cert-auth")]
 use std::{
   fmt,
 };
 
 pub use crate::{
   collections::Config,
+  security::cert_auth::CertProfile,
 };
 
 pub use super::*;
@@ -14,8 +16,12 @@ pub use super::*;
 pub enum SecretsDBOperation {
   InsertArtifact { label: String, artifact: Artifact},
   InsertSecret   { label: String, secret:   Secret },
-  GetArtifact { label: String },
-  GetSecret   { label: String },
+  GetArtifact    { label: String },
+  GetSecret      { label: String },
+  ListArtifacts,
+  ListSecrets,
+  #[cfg(feature = "cert-auth")]
+  SignCert       { csr: SecretBox<X509ReqSecret>, profile: CertProfile, valid_days: u32 },
   Exit,
   None,
 }
@@ -27,6 +33,10 @@ impl fmt::Display for SecretsDBOperation {
       Self::InsertSecret   { label, .. } => write!(f,"insert secret '{}'",label),
       Self::GetArtifact    { label, .. } => write!(f,"get artifact '{}'",label),
       Self::GetSecret      { label, .. } => write!(f,"get secret '{}'",label),
+      Self::ListArtifacts                => write!(f,"list artifacts"),
+      Self::ListSecrets                  => write!(f,"list secrets"),
+      #[cfg(feature = "cert-auth")]
+      Self::SignCert       { .. }        => write!(f,"sign cert"),
       Self::Exit                         => write!(f,"exit"),
       Self::None                         => write!(f,"none"),
     }

@@ -11,7 +11,7 @@ impl SecretsDB {
       for request in requests.try_iter() {
         match request.operation.downcast::<SecretsDBOperation>() {
           Ok(operation) => {
-            let response: SecretsDBResponse = match *operation.clone() {
+            let response: SecretsDBResponse = if let Err(err) = Self::validate_label(&operation) { SecretsDBResponse::Error(err) } else { match *operation.clone() {
               SecretsDBOperation::InsertArtifact { label, artifact } => {
                 log::debug!("Received request to add artifact labeled '{}'.",label);
                 let _ = self.insert_artifact(&label,&artifact);
@@ -36,16 +36,38 @@ impl SecretsDB {
                   None         => SecretsDBResponse::None,
                 }
               },
+              SecretsDBOperation::ListArtifacts => {
+                log::debug!("Received request to list artifacts.");
+                SecretsDBResponse::Text(format!("{}",self.artifacts))
+              },
+              SecretsDBOperation::ListSecrets => {
+                log::debug!("Received request to list secrets.");
+                SecretsDBResponse::Text(format!("{}",self.secrets))
+              },
+              #[cfg(feature = "cert-auth")]
+              SecretsDBOperation::SignCert { csr, profile, valid_days } => {
+                log::debug!("Received certificate signing request.");
+                match self.ca.sign_csr(csr.expose_secret(), profile, valid_days) {
+                  Ok(cert) => match DecodedArtifact::x509(cert).encode() {
+                    Ok(artifact) => SecretsDBResponse::Artifact(artifact),
+                    Err(err) => SecretsDBResponse::Error(format!("Failed to encode signed certificate: {}", err)),
+                  },
+                  Err(err) => SecretsDBResponse::Error(err),
+                }
+              },
               SecretsDBOperation::Exit => {
                 exit = true;
                 SecretsDBResponse::Exit
               },
               SecretsDBOperation::None => SecretsDBResponse::None,
-            };
+            }};
             if request.response.send(Box::new(response)).is_err() {
               log::error!("Failed to send response for {} operation.",operation);
             }
-            if exit { return; }
+            if exit { 
+              self.save();
+              return;
+            }
           },
           Err(_) => {
             log::error!("Operation sent to SecretsDB wasn't a SecretsDB operation.");

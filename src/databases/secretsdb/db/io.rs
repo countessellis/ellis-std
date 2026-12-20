@@ -20,11 +20,11 @@ use super::*;
 ///////////// SecretsDB
 
 impl SecretsDB {
-  pub fn load(path: &String, passphrase: &String) -> Result<Self,String> {
-    log::info!("Attempting to load vault from {}.",path);
-    let archive_file = match fs::read(path.as_str()) {
+  pub fn load(config: &SecretsDBConfig) -> Result<Self,String> {
+    log::info!("Attempting to load vault from {}.",config.path);
+    let archive_file = match fs::read(&config.path) {
       Ok(archive_file) => archive_file,
-      Err(err) => return Err(format!("Unable to load archive file from {}: {}",path,err)),
+      Err(err) => return Err(format!("Unable to load archive file from {}: {}",config.path,err)),
     };
     let mut cursor = Cursor::new(archive_file);
     let mut header_buf = [0u8;BIER_HEADER_LEN];
@@ -77,7 +77,7 @@ impl SecretsDB {
       Ok(encrypted_aes_key) => encrypted_aes_key,
       Err(_) => return Err(format!("Invalid wrapped key size: expected {} bytes, got {}",WRAPPED_LEN,encrypted_key.len())),
     };
-    let (aes_key,kek) = match Self::unwrap_key(encrypted_aes_key,&passphrase) {
+    let (aes_key,kek) = match Self::unwrap_key(encrypted_aes_key,&config.passphrase) {
       Ok(unwrapped) => unwrapped,
       Err(err)      => return Err(format!("Failed to unwrap key: {}", err)),
     };
@@ -170,7 +170,7 @@ impl SecretsDB {
       }
     };
     Ok(Self {
-      path:      path.clone(),
+      config:    config.clone(),
       pending:   false,
       last_save: Utc::now().timestamp_millis() as u64,
       secrets:   secrets,
@@ -182,7 +182,7 @@ impl SecretsDB {
   }
 
   pub fn save(&self) {
-    log::info!("Creating or updating vault file {}.",self.path);
+    log::info!("Creating or updating vault file {}.",self.config.path);
     let mut secrets = Zeroizing::new(String::new());
     for (label,secret) in &self.secrets.secrets {
       log::debug!("Adding {} to vault file.",label);
@@ -267,7 +267,7 @@ impl SecretsDB {
     let mut key = [0u8;NONCE_LEN+WRAPPED_LEN];
     key[..NONCE_LEN].copy_from_slice(&nonce);
     key[NONCE_LEN..].copy_from_slice(&encrypted_aes_key);
-    let mut archive_file = match File::create(&self.path) {
+    let mut archive_file = match File::create(&self.config.path) {
       Ok(archive_file) => archive_file,
       Err(err) => {
         log::warn!("Failed to save archive: {}", err);

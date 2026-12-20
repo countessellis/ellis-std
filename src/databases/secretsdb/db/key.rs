@@ -28,23 +28,23 @@ impl SecretsDB {
     Ok(out)
   }
 
-  pub(super) fn unwrap_key(wrapped: &[u8; WRAPPED_LEN],passphrase: &str) -> Result<(Zeroizing<[u8; AES_256_KEY_LEN]>, ([u8; SALT_LEN], Zeroizing<[u8; AES_256_KEY_LEN]>)), ErrorStack> {
+  pub(super) fn unwrap_key(wrapped: &[u8; WRAPPED_LEN],passphrase: &PassphraseSecret) -> Result<(Zeroizing<[u8; AES_256_KEY_LEN]>, ([u8; SALT_LEN], Zeroizing<[u8; AES_256_KEY_LEN]>)), ErrorStack> {
     let mut salt = [0u8;SALT_LEN];
     salt.copy_from_slice(&wrapped[..SALT_LEN]);
     let nonce = &wrapped[SALT_LEN..SALT_LEN+NONCE_LEN];
     let tag = &wrapped[SALT_LEN + NONCE_LEN..SALT_LEN+NONCE_LEN+TAG_LEN];
     let ciphertext = &wrapped[SALT_LEN+NONCE_LEN+TAG_LEN..];
     let mut kek = Zeroizing::new([0u8;AES_256_KEY_LEN]);
-    pbkdf2_hmac(passphrase.as_bytes(),&salt,ITERATIONS,MessageDigest::sha256(),&mut *kek)?;
+    pbkdf2_hmac(passphrase.expose().as_bytes(),&salt,ITERATIONS,MessageDigest::sha256(),&mut *kek)?;
     let plaintext = decrypt_aead(Cipher::aes_256_gcm(),&*kek,Some(nonce),&[],ciphertext,tag)?;
     let mut key = Zeroizing::new([0u8; AES_256_KEY_LEN]);
     key.copy_from_slice(&plaintext);
     Ok((key, (salt, kek)))
   }
 
-  pub(super) fn derive_kek(passphrase: &str, salt: &[u8;SALT_LEN]) -> Result<Zeroizing<[u8;AES_256_KEY_LEN]>,String> {
+  pub(super) fn derive_kek(passphrase: &PassphraseSecret, salt: &[u8;SALT_LEN]) -> Result<Zeroizing<[u8;AES_256_KEY_LEN]>,String> {
     let mut kek = Zeroizing::new([0u8;AES_256_KEY_LEN]);
-    pbkdf2_hmac(passphrase.as_bytes(),salt,ITERATIONS,MessageDigest::sha256(),&mut *kek).map_err(|err| format!("Failed to derive KEK: {}", err))?;
+    pbkdf2_hmac(passphrase.expose().as_bytes(),salt,ITERATIONS,MessageDigest::sha256(),&mut *kek).map_err(|err| format!("Failed to derive KEK: {}", err))?;
     Ok(kek)
   }
 }

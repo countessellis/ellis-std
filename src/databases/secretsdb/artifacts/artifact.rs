@@ -2,6 +2,11 @@ use openssl::{
   pkey::{PKey},
   x509::X509,
 };
+use std::{
+  fmt,
+  fs,
+  path::Path,
+};
 
 use super::*;
 
@@ -14,6 +19,18 @@ pub enum ArtifactFormat {
   X509,
   Aes,
   Rsa,
+}
+
+impl fmt::Display for ArtifactFormat {
+  fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+    match self {
+      Self::Data => write!(f,"DATA"),
+      Self::Text => write!(f,"TEXT"),
+      Self::X509 => write!(f,"X509"),
+      Self::Aes  => write!(f,"AES KEY"),
+      Self::Rsa  => write!(f,"RSA KEY"),
+    }
+  }
 }
 
 impl TryFrom<u16> for ArtifactFormat {
@@ -38,6 +55,17 @@ impl ArtifactFormat {
       Self::X509 => 3,
       Self::Aes  => 4,
       Self::Rsa  => 5,
+    }
+  }
+
+  pub fn from_str(input: &str) -> Result<Self,String> {
+    match input.trim().to_ascii_lowercase().as_str() {
+      "data" => Ok(Self::Data),
+      "text" => Ok(Self::Text),
+      "x509" => Ok(Self::X509),
+      "aes"  => Ok(Self::Aes),
+      "rsa"  => Ok(Self::Rsa),
+      _      => Err(format!("Unknown artifact format '{}': expected data, text, x509, aes, or rsa",input)),
     }
   }
 }
@@ -107,5 +135,30 @@ impl Artifact {
         Ok(Self { format: ArtifactFormat::Rsa, artifact: SecretSlice::from(pem.to_vec()) })
       }
     }
+  }
+
+  pub fn to_file(&self, path: &String) -> Result<(), String> {
+    let file_path = Path::new(path);
+    if let Some(parent) = file_path.parent() && !parent.as_os_str().is_empty() {
+      match fs::create_dir_all(parent) {
+        Ok(())   => {},
+        Err(err) => return Err(format!("Failed to create directory {}: {}",parent.display(),err)),
+      }
+    }
+    match fs::write(file_path,self.artifact.expose_secret()) {
+      Ok(()) => Ok(()),
+      Err(err) => Err(format!("Failed to write artifact to {}: {}", path, err)),
+    }
+  }
+
+  pub fn from_file(path: &str, format: &ArtifactFormat) -> Result<Self, String> {
+    let raw = match fs::read(path) {
+      Ok(raw) => raw,
+      Err(err) => return Err(format!("Failed to read artifact from {}: {}",path,err)),
+    };
+    Ok(Self {
+      format:   format.clone(),
+      artifact: SecretSlice::from(raw),
+    })
   }
 }

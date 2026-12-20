@@ -13,7 +13,7 @@ use super::*;
 ///////////// SecretsDB
 
 pub struct SecretsDB {
-  pub(super) path:      String,
+  pub(super) config:    SecretsDBConfig,
   pub(super) pending:   bool,
   pub(super) last_save: u64,
   pub(super) secrets:   Secrets,
@@ -24,33 +24,32 @@ pub struct SecretsDB {
 }
 
 impl SecretsDB {
-  pub fn init(path: &String, hostname: &String, passphrase: &String, requests: Receiver<SubsystemRequest>) -> Result<(),String> {
+  pub fn init(config: &SecretsDBConfig, requests: Receiver<SubsystemRequest>) -> Result<(),String> {
     log::info!("Initializing vault...");
-    let mut db: Self = match Self::load(path,passphrase) {
+    let mut db: Self = match Self::load(&config) {
       Ok(db) => db,
       Err(err) => {
-        if std::path::Path::new(path).exists() {
+        if std::path::Path::new(&config.path).exists() {
           return Err(err);
         }
-        if let Some(parent) = Path::new(&path).parent() {
+        if let Some(parent) = Path::new(&config.path).parent() {
           if !parent.as_os_str().is_empty() {
             match fs::create_dir_all(parent) {
-              Ok(()) => log::info!("Created directory {} if absent.", parent.display()),
-              Err(err) => log::error!("Failed to create directory {}: {}", parent.display(), err),
+              Ok(()) => log::info!("Created directory {} if absent.",parent.display()),
+              Err(err) => log::error!("Failed to create directory {}: {}",parent.display(), err),
             }
           }
         }
-        log::info!("No existing vault at {}, initializing new vault.", path);
+        log::info!("No existing vault at {}, initializing new vault.",config.path);
         let mut salt = [0u8; SALT_LEN];
         rand_bytes(&mut salt).map_err(|e| format!("Failed to generate salt: {}", e))?;
-        let kek = Self::derive_kek(passphrase,&salt)?;
+        let kek = Self::derive_kek(&config.passphrase,&salt)?;
         let mut secrets: Secrets = Default::default();
-        secrets.insert(&"_hostname".to_string(),&Secret::new(&"hostname".to_string(),&hostname));
+        secrets.insert(&"_hostname".to_string(),&Secret::new(&"hostname".to_string(),&config.hostname));
         #[cfg_attr(not(feature = "cert-auth"), allow(unused_mut))]
         let mut artifacts: Artifacts = Default::default();
-        let pending: bool = false;
         #[cfg(feature = "cert-auth")]
-        let ca: CA = match CA::new(&hostname,DEFAULT_KEY_SIZE,DEFAULT_CA_VALID) {
+        let ca: CA = match CA::new(&config.hostname,DEFAULT_KEY_SIZE,DEFAULT_CA_VALID) {
           Ok(ca) => {
             let (cert,key) = ca.to_decoded_artifacts();
             match cert.encode() {
@@ -65,16 +64,18 @@ impl SecretsDB {
           },
           Err(err) => return Err(format!("Failed to initialize CA: {}",err)),
         };
-        Self {
-          path:      path.clone(),
-          pending:   pending,
+        let bier: Self = Self {
+          config:    config.clone(),
+          pending:   false,
           last_save: Utc::now().timestamp_millis() as u64,
           secrets:   secrets,
           artifacts: artifacts,
           kek:       Some((salt,kek)),
           #[cfg(feature = "cert-auth")]
           ca:        ca,
-        }
+        };
+        bier.save();
+        bier
       },
     };
     thread::spawn({
@@ -85,6 +86,17 @@ impl SecretsDB {
     });
     log::info!("Successfully initialized vault.");
     Ok(())
+  }
+
+  pub fn validate_label(operation: &SecretsDBOperation) -> Result<(),String> {
+    let label: String = match operation {
+      SecretsDBOperation::InsertArtifact { label, .. } => label.clone(),
+      SecretsDBOperation::InsertSecret   { label, .. } => label.clone(),
+      SecretsDBOperation::GetArtifact { label } => label.clone(),
+      SecretsDBOperation::GetSecret   { label } => label.clone(),
+      _ => String::new(),
+    };
+    if label.starts_with("_") { return Err(format!("Label {} forbidden",label)) } else { Ok(()) }
   }
 
   pub fn insert_secret(&mut self, label: &String, secret: &Secret) -> Option<Secret> {
