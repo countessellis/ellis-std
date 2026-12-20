@@ -8,8 +8,7 @@ use std::{
 };
 use zeroize::Zeroizing;
 
-use super::defaults::*;
-use super::protocol::*;
+use super::*;
 
 ///////////// SecretsDB
 

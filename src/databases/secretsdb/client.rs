@@ -1,6 +1,5 @@
 use crossbeam_channel::Sender;
 
-use super::protocol::*;
 use super::*;
 
 ///////////// SecretsDBClient

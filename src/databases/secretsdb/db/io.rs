@@ -14,7 +14,6 @@ use tar::{Archive,Builder,Header};
 use zeroize::Zeroizing;
 use zstd::{Encoder,stream::read::Decoder};
 
-use super::defaults::*;
 use super::file_def::*;
 use super::*;
 

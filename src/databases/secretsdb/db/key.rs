@@ -7,7 +7,6 @@ use openssl::{
 };
 use zeroize::Zeroizing;
 
-use super::defaults::*;
 use super::*;
 
 ///////////// SecretsDB

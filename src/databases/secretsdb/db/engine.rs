@@ -1,7 +1,5 @@
 use crossbeam_channel::Receiver;
 
-use super::protocol::*;
-
 use super::*;
 
 ///////////// SecretsDB

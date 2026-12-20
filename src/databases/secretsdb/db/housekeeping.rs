@@ -2,8 +2,6 @@ use chrono::Utc;
 
 use super::*;
 
-use super::defaults::*;
-
 ///////////// SecretsDB
 
 impl SecretsDB {
