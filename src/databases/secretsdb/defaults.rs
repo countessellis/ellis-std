@@ -5,7 +5,8 @@ pub const BIER_VERSION: u16 = 1;
 pub const BIER_HEADER_LEN: usize = 6;
 
 
-pub(super) const DEFAULT_KEY_SIZE: u32     = 8192;
+pub(super) const DEFAULT_KEY_SIZE: u32 = 8192;
+pub(super) const DEFAULT_CA_VALID: u32 = 3650;
 
 pub(super) const AES_256_KEY_LEN: usize = 32;
 pub(super) const SALT_LEN:        usize = 16;

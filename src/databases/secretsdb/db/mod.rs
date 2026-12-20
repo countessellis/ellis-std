@@ -9,3 +9,7 @@ pub use db::SecretsDB;
 
 pub(super) use super::*;
 pub(super) use super::defaults::*;
+
+#[cfg(feature = "cert-auth")]
+use crate::security::cert_auth::CA;
+

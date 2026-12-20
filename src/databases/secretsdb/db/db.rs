@@ -19,10 +19,12 @@ pub struct SecretsDB {
   pub(super) secrets:   Secrets,
   pub(super) artifacts: Artifacts,
   pub(super) kek:       Option<([u8; 16], Zeroizing<[u8; 32]>)>,
+  #[cfg(feature = "cert-auth")]
+  pub(super) ca:        CA,
 }
 
 impl SecretsDB {
-  pub fn init(path: &String, passphrase: &String, requests: Receiver<SubsystemRequest>) -> Result<(),String> {
+  pub fn init(path: &String, hostname: &String, passphrase: &String, requests: Receiver<SubsystemRequest>) -> Result<(),String> {
     log::info!("Initializing vault...");
     let mut db: Self = match Self::load(path,passphrase) {
       Ok(db) => db,
@@ -42,13 +44,36 @@ impl SecretsDB {
         let mut salt = [0u8; SALT_LEN];
         rand_bytes(&mut salt).map_err(|e| format!("Failed to generate salt: {}", e))?;
         let kek = Self::derive_kek(passphrase,&salt)?;
+        let mut secrets: Secrets = Default::default();
+        secrets.insert(&"_hostname".to_string(),&Secret::new(&"hostname".to_string(),&hostname));
+        #[cfg_attr(not(feature = "cert-auth"), allow(unused_mut))]
+        let mut artifacts: Artifacts = Default::default();
+        let pending: bool = false;
+        #[cfg(feature = "cert-auth")]
+        let ca: CA = match CA::new(&hostname,DEFAULT_KEY_SIZE,DEFAULT_CA_VALID) {
+          Ok(ca) => {
+            let (cert,key) = ca.to_decoded_artifacts();
+            match cert.encode() {
+              Ok(cert) => { let _ = artifacts.insert(&"_ca_cert".to_string(),&cert); },
+              Err(err) => return Err(format!("Failed to encode cert: {}",err)),
+            }
+            match key.encode() {
+              Ok(key) => { let _ = artifacts.insert(&"_ca_key".to_string(),&key); },
+              Err(err) => return Err(format!("Failed to encode key: {}",err)),
+            }
+            ca
+          },
+          Err(err) => return Err(format!("Failed to initialize CA: {}",err)),
+        };
         Self {
           path:      path.clone(),
-          pending:   false,
+          pending:   pending,
           last_save: Utc::now().timestamp_millis() as u64,
-          secrets:   Default::default(),
-          artifacts: Default::default(),
+          secrets:   secrets,
+          artifacts: artifacts,
           kek:       Some((salt,kek)),
+          #[cfg(feature = "cert-auth")]
+          ca:        ca,
         }
       },
     };

@@ -146,6 +146,29 @@ impl SecretsDB {
       secrets.insert(&parts[0].to_string(),&Secret::new(&parts[1].to_string(),&parts[2].to_string()));
       log::debug!("Added new creds from vault file: {}",parts[0]);
     }
+    #[cfg(feature = "cert-auth")]
+    let ca: CA = {
+      let ca_cert = match artifacts.get(&"_ca_cert".to_string()) {
+        Some(artifact) => match artifact.decode() {
+          Ok(DecodedArtifact::X509(cert)) => Some(cert),
+          Ok(_) => return Err("Invalid artifact format for _ca_cert: expected X509".to_string()),
+          Err(err) => return Err(format!("Failed to decode _ca_cert: {}", err)),
+        },
+        None => None,
+      };
+      let ca_key = match artifacts.get(&"_ca_key".to_string()) {
+        Some(artifact) => match artifact.decode() {
+          Ok(DecodedArtifact::Rsa(key)) => Some(key),
+          Ok(_) => return Err("Invalid artifact format for _ca_key: expected Rsa".to_string()),
+          Err(err) => return Err(format!("Failed to decode _ca_key: {}", err)),
+        },
+        None => None,
+      };
+      match CA::from_secrets(ca_cert, ca_key) {
+        Ok(ca) => ca,
+        Err(err) => return Err(format!("Failed to restore CA from vault: {}", err)),
+      }
+    };
     Ok(Self {
       path:      path.clone(),
       pending:   false,
@@ -153,6 +176,8 @@ impl SecretsDB {
       secrets:   secrets,
       artifacts: artifacts,
       kek:       Some(kek),
+      #[cfg(feature = "cert-auth")]
+      ca:        ca,
     })
   }
 

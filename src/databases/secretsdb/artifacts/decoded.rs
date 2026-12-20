@@ -2,35 +2,10 @@ use openssl::{
   pkey::{PKey,Private},
   x509::X509,
 };
-use std::{
-  ops::Deref,
-};
 
 use super::*;
 
 ///////////// DecodedArtifact
-
-pub struct PrivateKeySecret(pub PKey<Private>);
-
-impl Deref for PrivateKeySecret {
-  type Target = PKey<Private>;
-  fn deref(&self) -> &Self::Target { &self.0 }
-}
-
-impl Zeroize for PrivateKeySecret {
-  fn zeroize(&mut self) {}
-}
-
-pub struct X509Secret(pub X509);
-
-impl Deref for X509Secret {
-  type Target = X509;
-  fn deref(&self) -> &Self::Target { &self.0 }
-}
-
-impl Zeroize for X509Secret {
-  fn zeroize(&mut self) {}
-}
 
 pub enum DecodedArtifact {
   Data(SecretSlice<u8>),
