@@ -10,8 +10,11 @@ pub mod protocol;
 pub mod secrets;
 pub mod secretsdb;
 
-pub use artifacts::{Artifact,Artifacts,ArtifactFormat};
+pub use artifacts::{Artifact,Artifacts,ArtifactFormat,DecodedArtifact};
 pub use client::SecretsDBClient;
 pub use secrets::Secret;
 pub(super) use secrets::Secrets;
 pub use secretsdb::SecretsDB;
+
+pub use secrecy::{ExposeSecret,SecretBox,SecretSlice,SecretString};
+pub use zeroize::{Zeroize,Zeroizing};

@@ -74,9 +74,9 @@ impl SecretsDB {
     self.secrets.get(label)
   }
 
-  pub fn insert_artifact(&mut self, label: &String, format: &ArtifactFormat, artifact: &Vec<u8>) -> Option<Artifact> {
+  pub fn insert_artifact(&mut self, label: &String, artifact: &Artifact) -> Option<Artifact> {
     log::debug!("Inserting new artifact labeled '{}'",label);
-    let old: Option<Artifact> = self.artifacts.insert(label,format,artifact);
+    let old: Option<Artifact> = self.artifacts.insert(label,artifact);
     self.pending = true;
     old
   }

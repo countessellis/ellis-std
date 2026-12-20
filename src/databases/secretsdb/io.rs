@@ -3,7 +3,7 @@ use openssl::{
   rand::rand_bytes,
   symm::{Cipher,decrypt_aead,encrypt_aead},
 };
-use secrecy::ExposeSecret;
+use secrecy::{ExposeSecret,SecretSlice};
 use std::{
   fmt::Write,
   fs,
@@ -127,7 +127,7 @@ impl SecretsDB {
             Ok(format) => format,
             Err(_) => ArtifactFormat::Data,
           };
-          artifacts.insert(&filename,&format,&artifact.to_vec());
+          artifacts.insert(&filename,&Artifact { format: format, artifact: SecretSlice::from(artifact.to_vec())});
         },
       }
     }
