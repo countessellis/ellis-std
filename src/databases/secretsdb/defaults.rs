@@ -1,5 +1,10 @@
 #![allow(dead_code)]
 
+pub const BIER_MAGIC: [u8; 4] = *b"BIER";
+pub const BIER_VERSION: u16 = 1;
+pub const BIER_HEADER_LEN: usize = 6;
+
+
 pub(super) const DEFAULT_KEY_SIZE: u32     = 8192;
 
 pub(super) const AES_256_KEY_LEN: usize = 32;

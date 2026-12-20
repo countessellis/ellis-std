@@ -1,6 +1,7 @@
 pub mod artifacts;
 pub mod client;
 pub mod defaults;
+pub mod file_def;
 pub mod engine;
 pub mod housekeeping;
 pub mod io;

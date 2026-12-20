@@ -8,13 +8,14 @@ use std::{
   fmt::Write,
   fs,
   fs::File,
-  io::{Cursor,Read},
+  io::{Cursor,Read,Write as _},
 };
 use tar::{Archive,Builder,Header};
 use zeroize::Zeroizing;
 use zstd::{Encoder,stream::read::Decoder};
 
 use super::defaults::*;
+use super::file_def::*;
 use super::*;
 
 ///////////// SecretsDB
@@ -26,7 +27,15 @@ impl SecretsDB {
       Ok(archive_file) => archive_file,
       Err(err) => return Err(format!("Unable to load archive file from {}: {}",path,err)),
     };
-    let cursor = Cursor::new(archive_file);
+    let mut cursor = Cursor::new(archive_file);
+    let mut header_buf = [0u8;BIER_HEADER_LEN];
+    if let Err(err) = cursor.read_exact(&mut header_buf) {
+      return Err(format!("Failed to read archive header (file truncated or empty): {}", err));
+    }
+    let _ = match BierHeader::from_bytes(&header_buf) {
+      Ok(header) => header,
+      Err(err) => return Err(format!("Incorrect archive file header: {}",err)),
+    };
     let decompressor = match Decoder::new(cursor) {
       Ok(decompressor) => decompressor,
       Err(err) => return Err(format!("Decompression failed for vault: {}",err)),
@@ -234,13 +243,18 @@ impl SecretsDB {
     let mut key = [0u8;NONCE_LEN+WRAPPED_LEN];
     key[..NONCE_LEN].copy_from_slice(&nonce);
     key[NONCE_LEN..].copy_from_slice(&encrypted_aes_key);
-    let archive_file = match File::create(&self.path) {
+    let mut archive_file = match File::create(&self.path) {
       Ok(archive_file) => archive_file,
       Err(err) => {
         log::warn!("Failed to save archive: {}", err);
         return;
       }
     };
+    let header = BierHeader::new();
+    if let Err(err) = archive_file.write_all(&header.to_bytes()) {
+      log::warn!("Failed to write archive header: {}", err);
+      return;
+    }
     let compressor = match Encoder::new(archive_file,15) {
       Ok(encoder) => encoder.auto_finish(),
       Err(err) => {
