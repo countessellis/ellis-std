@@ -12,8 +12,10 @@ name = "ellis_std"
 path = "src/lib.rs"
 
 [features]
-default = ["secretsdb"]
+default = ["full"]
+full = ["secretsdb-ca","websocket"]
 secretsdb = ["dep:crossbeam-channel","dep:openssl","dep:secrecy","dep:tar","dep:zeroize","dep:zstd"]
+secretsdb-ca = ["secretsdb"]
 websocket = ["dep:tungstenite"]
 
 [dependencies]
