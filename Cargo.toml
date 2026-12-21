@@ -14,7 +14,7 @@ path = "src/lib.rs"
 [features]
 default = ["full"]
 full = ["apron","cert-auth","secretsdb","tls","websocket"]
-apron = ["dep:serde","dep:serde_json"]
+apron = ["tls","dep:data-encoding","dep:serde","dep:serde_json"]
 cert-auth = ["tls"]
 secretsdb = ["tls","dep:tar","dep:zstd"]
 tls = ["dep:openssl"]
@@ -24,7 +24,7 @@ websocket = ["dep:tungstenite"]
 chrono = "0.4"
 crossbeam-channel = { version = "0.5" }
 crossterm = "0.29.0"
-data-encoding = "2.11"
+data-encoding = { version = "2.11", optional = true }
 httparse = "1.10"
 log = "0.4"
 openssl = { version = "0.10", features = ["vendored"], optional = true }

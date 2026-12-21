@@ -1,12 +1,12 @@
-#[cfg(feature = "cert-auth")]
 use std::{
   fmt,
 };
 
 pub use crate::{
   collections::Config,
-  security::cert_auth::CertProfile,
 };
+#[cfg(feature = "cert-auth")]
+pub use crate::security::cert_auth::CertProfile;
 
 pub use super::*;
 
