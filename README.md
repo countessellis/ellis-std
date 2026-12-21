@@ -85,6 +85,7 @@ The basis for a common architecture for cross-thread messaging, adapted from KES
 * Subsystems - A collection that creates and holds channel endpoints for subsystems labeled by name, for a unified subsystem interface.
 * SubsystemRequest - The request, made up of a generic request box and a channel sender for responses to be sent back.
 * SubsystemResponse - The response, with commonly used flavours, anything custom will implement its own.
+* Tenants - A collection similar to Subsystems that facilitates subsystems connected to routing by hostname and path from IoStream.
 
 ### Security
 
