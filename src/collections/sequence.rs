@@ -42,4 +42,8 @@ impl Sequence {
     self.sequence = seq;
     self.sequence
   }
+
+  pub fn reset(&mut self) {
+    self.sequence = 0;
+  }
 }

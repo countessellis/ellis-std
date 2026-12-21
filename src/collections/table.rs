@@ -178,6 +178,12 @@ impl<T> Table<T> {
     } else { false }
   }
 
+  pub fn clear(&mut self) {
+    self.sequence.reset();
+    self.active = 0;
+    self.items.clear();
+  }
+
   pub fn insert(&mut self, id: u64, item: T) {
     let idx = id as usize;
     if idx >= self.items.len() {
@@ -227,7 +233,7 @@ impl<T> Table<T> {
     self.len() == 0
   }
 
-  pub fn keys(&self) -> impl Iterator<Item = u64> + '_ {
+  pub fn keys(&self) -> impl DoubleEndedIterator<Item = u64> + '_ {
     self.items.iter().enumerate().filter_map(|(id, item)| item.as_ref().map(|_| id as u64))
   }
 
