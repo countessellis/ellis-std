@@ -15,10 +15,10 @@ A standard rust library
 The following features give access to portions of the library gated to limit unneeded dependencies:
 
 * full - Enables all the rest of the futures.
-* apron - Enables the Apron Chat subsystem.
-* cert-auth - Enables the Certificate Authority (CA), both stand-alone and within secretsdb if bosth are enabled. Enables the feature tls as well.
+* apron - Enables the Apron Chat subsystem. Enables the feature tls as well.
+* cert-auth - Enables the Certificate Authority (CA), both stand-alone and within secretsdb if both are enabled. Enables the feature tls as well.
 * secretsdb - Enables the SecretsDB, a vault (or bier) for securely storing secrets and artifacts. Enables the feature tls as well. Inclusion of CA requires the feature cert-auth as well.
-* tls - Enables elements that depend on vendered OpenSSL. As this is large, it's best to only use it when needed. The features cert-auth and secretsdb both enable tls as well.
+* tls - Enables elements that depend on vendered OpenSSL. As this is large, it's best to only use it when needed. The features apron, cert-auth, and secretsdb enable tls as well.
 * websocket - Enables elements that rely on Tungstenite, specifically, Websocket upgrading in IoStream.
 
 ## Modules
