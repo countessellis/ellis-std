@@ -107,7 +107,7 @@ In security/secrets:
 
 The subsystems module contains subsystems that aren't databases, all using the protocol architecture for connecting to applications:
 
-* Apron - An implementation as a subsystem of the chat standard found at (apron.chat)[https://apron.chat], decouped from the connectivity to allow various modular approaches.
+* Apron - An implementation as a subsystem of the chat standard found at [apron.chat](https://apron.chat), decouped from the connectivity to allow various modular approaches.
 
 ### Util
 
