@@ -14,11 +14,12 @@ A standard rust library
 
 The following features give access to portions of the library gated to limit unneeded dependencies:
 
-* full - enables all the rest of the futures.
-* cert-auth - enables the Certificate Authority (CA), both stand-alone and within secretsdb if bosth are enabled. Enables the feature tls as well.
-* secretsdb - enables the SecretsDB, a vault (or bier) for securely storing secrets and artifacts. Enables the feature tls as well. Inclusion of CA requires the feature cert-auth as well.
-* tls - enables elements that depend on vendered OpenSSL. As this is large, it's best to only use it when needed. The features cert-auth and secretsdb both enable tls as well.
-* websocket - enables elements that rely on Tungstenite, specifically, Websocket upgrading in IoStream.
+* full - Enables all the rest of the futures.
+* apron - Enables the Apron Chat subsystem.
+* cert-auth - Enables the Certificate Authority (CA), both stand-alone and within secretsdb if bosth are enabled. Enables the feature tls as well.
+* secretsdb - Enables the SecretsDB, a vault (or bier) for securely storing secrets and artifacts. Enables the feature tls as well. Inclusion of CA requires the feature cert-auth as well.
+* tls - Enables elements that depend on vendered OpenSSL. As this is large, it's best to only use it when needed. The features cert-auth and secretsdb both enable tls as well.
+* websocket - Enables elements that rely on Tungstenite, specifically, Websocket upgrading in IoStream.
 
 ## Modules
 
@@ -101,6 +102,12 @@ In security/secrets:
 * X509Secret - A cloneable protected container for a X509 Certificate (requires feature tls).
 * X509ReqSecret - A cloneable protected container for a X509 Certificate Signing Request (requires feature tls).
 * PassphraseSecret - A protected passphrase that includes a prompt.
+
+### Subsystems
+
+The subsystems module contains subsystems that aren't databases, all using the protocol architecture for connecting to applications:
+
+* Apron - An implementation as a subsystem of the chat standard found at (apron.chat)[https://apron.chat], decouped from the connectivity to allow various modular approaches.
 
 ### Util
 

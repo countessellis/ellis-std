@@ -13,7 +13,8 @@ path = "src/lib.rs"
 
 [features]
 default = ["full"]
-full = ["cert-auth","secretsdb","tls","websocket"]
+full = ["apron","cert-auth","secretsdb","tls","websocket"]
+apron = ["dep:serde","dep:serde_json"]
 cert-auth = ["tls"]
 secretsdb = ["tls","dep:tar","dep:zstd"]
 tls = ["dep:openssl"]
@@ -22,11 +23,14 @@ websocket = ["dep:tungstenite"]
 [dependencies]
 chrono = "0.4.46"
 crossbeam-channel = { version = "0.5" }
+data-encoding = "2.11.1"
 httparse = "1.10"
 log = "0.4"
 openssl = { version = "0.10", features = ["vendored"], optional = true }
 rpassword = "7.5"
 secrecy = { version = "0.10" }
+serde = { version = "1.0", features = ["derive"], optional = true }
+serde_json = { version = "1.0", optional = true }
 tar = { version = "0.4", optional = true }
 tungstenite = { version = "0.30", optional = true }
 url = "2.5"
