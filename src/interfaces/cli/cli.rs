@@ -3,14 +3,18 @@ use std::{
   thread,
 };
 
-use crate::collections::Config;
-use crate::protocol::*;
+use crate::{
+  collections::Config,
+  interfaces::history::History,
+  protocol::*,
+};
 
 ///////////// CLI
 
 #[derive(Debug,Clone)]
 pub struct CLI {
   pub(super) config:     Config,
+  pub(super) history:    History,
   pub(super) subsystems: Subsystems,
 }
 
@@ -21,6 +25,7 @@ impl CLI {
     subsystems.join("backend",channel);
     let mut cli: Self = Self {
       config:     config.clone(),
+      history:    History::new(),
       subsystems: subsystems,
     };
     thread::spawn({

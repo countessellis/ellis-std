@@ -77,6 +77,7 @@ The fs module includes filesystem related modules, and also re-exports std::fs::
 The interfaces module includes interface subsystems that send requests to the main thread.
 
 * CLI - Command line interface that interacts with the user in prompts and responses.
+* History - A history collection wrapped around collections::Table for use in interfaces, with ability to use prev() and next() to move the active cell.
 
 ### Net
 

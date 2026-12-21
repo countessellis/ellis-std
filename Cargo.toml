@@ -23,6 +23,7 @@ websocket = ["dep:tungstenite"]
 [dependencies]
 chrono = "0.4"
 crossbeam-channel = { version = "0.5" }
+crossterm = "0.29.0"
 data-encoding = "2.11"
 httparse = "1.10"
 log = "0.4"

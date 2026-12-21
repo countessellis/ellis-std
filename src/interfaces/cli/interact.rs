@@ -1,5 +1,4 @@
 use std::{
-  io::{stdin,stdout,Write},
   thread,
   time::Duration,
 };
@@ -20,11 +19,15 @@ impl CLI {
 ------------------------
 ",self.config.get("intro"));
     loop {
-      let prompt = self.config.get("prompt");
-      print!("{}",prompt);
-      stdout().flush().ok();
-      let mut request = String::new();
-      let _ = stdin().read_line(&mut request);
+      let prompt:  String = self.config.get("prompt");
+      let request: String = match self.read_line(&prompt) {
+        Ok(line) => line.trim().to_string(),
+        Err(err) => {
+          eprintln!("ERROR: {}", err);
+          break;
+        },
+      };
+      if !request.is_empty() { self.history.insert(&request); }
       match SubsystemRequest::send::<String,SubsystemResponse>(&self.subsystems.channel("backend"),request.trim().to_string()) {
         Ok(response) => {
           match response {
