@@ -7,4 +7,5 @@ pub mod net;
 pub mod protocol;
 pub mod security;
 pub mod subsystems;
+pub mod sync;
 pub mod util;

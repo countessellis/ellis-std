@@ -1,4 +1,3 @@
-use file_locking::FileExt;
 use std::{
   fs,
   path::Path,
@@ -44,12 +43,11 @@ impl Lock {
           return Err(format!("Failed to open lock file at {}: {}", lock_file, err));
         },
       };
-      let mut acquired = false;
-      match handle.lock_exclusive() {
-        Ok(guard) => {
+      match handle.lock() {
+        Ok(()) => {
           if Self::is_same_lock_file(&handle, lock_file) {
-            std::mem::forget(guard);
-            acquired = true;
+            log::info!("Successfully acquired exclusive file lock file at: {}", lock_file);
+            return Ok(Self { file_handle: handle, lock_file: lock_file.clone() });
           }
           let _ = handle.unlock();
         },
@@ -57,10 +55,6 @@ impl Lock {
           log::warn!("A system error occurred while waiting for file lock: {}", err);
           return Err(format!("A system error occurred while waiting for file lock: {}", err));
         },
-      }
-      if acquired {
-        log::info!("Successfully acquired exclusive file lock file at: {}", lock_file);
-        return Ok(Self { file_handle: handle, lock_file: lock_file.clone() });
       }
     }
   }
