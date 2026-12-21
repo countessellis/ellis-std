@@ -10,6 +10,16 @@ A standard rust library
 * [Changelog](CHANGELOG.md)
 * [To Do List](TODO.md)
 
+## Features
+
+The following features give access to portions of the library gated to limit unneeded dependencies:
+
+* full - enables all the rest of the futures.
+* cert-auth - enables the Certificate Authority (CA), both stand-alone and within secretsdb if bosth are enabled. Enables the feature tls as well.
+* secretsdb - enables the SecretsDB, a vault (or bier) for securely storing secrets and artifacts. Enables the feature tls as well. Inclusion of CA requires the feature cert-auth as well.
+* tls - enables elements that depend on vendered OpenSSL. As this is large, it's best to only use it when needed. The features cert-auth and secretsdb both enable tls as well.
+* websocket - enables elements that rely on Tungstenite, specifically, Websocket upgrading in IoStream.
+
 ## Modules
 
 ### Collections
@@ -66,15 +76,30 @@ The interfaces module includes interface subsystems that send requests to the ma
 The net module includes the following network objects, for reuse across applications addressing limitations of alternatives, as well as re-exports std::net::* and some OS specific objects:
 
 * HttpRequest - A replacement for tiny_http::Request that works with IoStream without tiny_http.
-* IoStream - An implementation of TcpStream that allows control of the socket for HttpRequest and tungstenite::WebSocket without the limitations of tiny_http.
+* IoStream - An implementation of TcpStream that allows control of the socket for HttpRequest and tungstenite::WebSocket without the limitations of tiny_http (websocket support requires feature websocket).
 
 ### Protocol
 
-The basis for cross thread messaging, adapted from KESTREL's subsystems:
+The basis for a common architecture for cross-thread messaging, adapted from KESTREL's subsystems:
 
 * Subsystems - A collection that creates and holds channel endpoints for subsystems labeled by name, for a unified subsystem interface.
 * SubsystemRequest - The request, made up of a generic request box and a channel sender for responses to be sent back.
 * SubsystemResponse - The response, with commonly used flavours, anything custom will implement its own.
+
+### Security
+
+The security module includes components for secret handling, cryptography, and certificates:
+
+In security/cert-auth:
+
+* CA - A certificate authority implementation that can be used stand-alone and is embedded in SecretsDB in the database module (requires feature cert-auth)
+
+In security/secrets:
+
+* PrivateKeySecret - A cloneable protected container for an RSA private key (requires feature tls).
+* X509Secret - A cloneable protected container for a X509 Certificate (requires feature tls).
+* X509ReqSecret - A cloneable protected container for a X509 Certificate Signing Request (requires feature tls).
+* PassphraseSecret - A protected passphrase that includes a prompt.
 
 ### Util
 
