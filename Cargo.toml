@@ -21,9 +21,10 @@ tls = ["dep:openssl"]
 websocket = ["dep:tungstenite"]
 
 [dependencies]
-chrono = "0.4.46"
+chrono = "0.4"
 crossbeam-channel = { version = "0.5" }
-data-encoding = "2.11.1"
+data-encoding = "2.11"
+file_locking = "0.1"
 httparse = "1.10"
 log = "0.4"
 openssl = { version = "0.10", features = ["vendored"], optional = true }

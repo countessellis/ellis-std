@@ -66,6 +66,12 @@ The databases module includes the following database implementations for reuse i
 * SecretDB - A secret vault for consistent implementation across my projects, as well as stand alone in Bazeries' Bier.
 * SpatialDB - not yet imported - A custom spatial database written for KESTREL, imported here to allow use in other applications.
 
+### FS
+
+The fs module includes filesystem related modules, and also re-exports std::fs::*:
+
+* Lock - Exclusive lock used primarily for a write lock for files, but also can be used as a lock for concurrence. Also re-exported in sync.
+
 ### Interfaces
 
 The interfaces module includes interface subsystems that send requests to the main thread.
@@ -108,6 +114,12 @@ In security/secrets:
 The subsystems module contains subsystems that aren't databases, all using the protocol architecture for connecting to applications:
 
 * Apron - An implementation as a subsystem of the chat standard found at [apron.chat](https://apron.chat), decouped from the connectivity to allow various modular approaches.
+
+### Sync
+
+The sync module includes process and thread related modules, and also re-exports std::sync::*:
+
+* Lock - Re-export of Lock from fs, in this context for concurrence locking.
 
 ### Util
 

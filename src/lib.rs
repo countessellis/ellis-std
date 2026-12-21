@@ -1,6 +1,7 @@
 pub mod collections;
 pub mod consts;
 pub mod databases;
+pub mod fs;
 pub mod interfaces;
 pub mod net;
 pub mod protocol;
