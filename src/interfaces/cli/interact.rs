@@ -39,6 +39,10 @@ impl CLI {
         },
         Err(err) => eprintln!("Failed to get a response from backend: {}",err),
       }
+      if !self.housekeeping() {
+        println!("Goodbye!");
+        break;
+      }
       thread::sleep(Duration::from_secs(DEFAULT_WAIT));
     }
   }

@@ -1,4 +1,5 @@
 pub mod cli;
+pub mod housekeeping;
 pub mod interact;
 pub mod io;
 
