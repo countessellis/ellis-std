@@ -85,6 +85,8 @@ The net module includes the following network objects, for reuse across applicat
 
 * HttpRequest - A replacement for tiny_http::Request that works with IoStream without tiny_http.
 * IoStream - An implementation of TcpStream that allows control of the socket for HttpRequest and tungstenite::WebSocket without the limitations of tiny_http (websocket support requires feature websocket).
+* TlsCertBundle - Certificate bundles for use with TlsAcceptor (requires feature tls)
+* TlsAcceptor - A TLS stream connector for IoStream (requires feature tls)
 
 ### Protocol
 

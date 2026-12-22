@@ -1,6 +1,6 @@
 use std::{
   io::{self,Read,Write},
-  net::{SocketAddr,TcpStream},
+  net::SocketAddr,
   time::Duration,
 };
 #[cfg(feature = "websocket")]
@@ -8,29 +8,9 @@ use std::io::Cursor;
 #[cfg(feature = "websocket")]
 use tungstenite::{protocol::Role, WebSocket};
 
-///////////// IoStream
+use super::*;
 
-pub trait IoStream: Read + Write + Send + 'static {
-  fn set_read_timeout(&self, duration: Option<Duration>) -> io::Result<()>;
-
-  fn set_write_timeout(&self, duration: Option<Duration>) -> io::Result<()>;
-
-  fn peer_addr(&self) -> io::Result<SocketAddr>;
-}
-
-impl IoStream for TcpStream {
-  fn set_read_timeout(&self, duration: Option<Duration>) -> io::Result<()> {
-    TcpStream::set_read_timeout(self,duration)
-  }
-
-  fn set_write_timeout(&self, duration: Option<Duration>) -> io::Result<()> {
-    TcpStream::set_write_timeout(self,duration)
-  }
-
-  fn peer_addr(&self) -> io::Result<SocketAddr> {
-    TcpStream::peer_addr(self)
-  }
-}
+///////////// HttpRequest
 
 pub struct HttpRequest {
   pub method: String,
