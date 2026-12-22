@@ -1,4 +1,6 @@
-use crate::collections::BTreeMap;
+use crate::collections::{BTreeMap,BTreeSet};
+
+use super::defaults::*;
 
 ///////////// CompletionDictionary
 
@@ -34,18 +36,28 @@ impl CompletionDictionary {
     self.children.clear();
   }
 
-  pub fn matches(&self, completed_tokens: &[&str], partial: &str) -> Vec<&String> {
-    let mut node = self;
+  pub fn matches(&self, completed_tokens: &[&str], partial: &str) -> Vec<String> {
+    let mut active_nodes: Vec<&CompletionDictionary> = vec![self];
     for &token in completed_tokens {
-      match node.children.get(token) {
-        Some(next) => node = next,
-        None => return Vec::new(),
+      let mut next_nodes = Vec::new();
+      for node in active_nodes {
+        if let Some(exact) = node.children.get(token) { next_nodes.push(exact); }
+        if let Some(wild) = node.children.get(WILDCARD) { next_nodes.push(wild); }
+      }
+      if next_nodes.is_empty() { return Vec::new(); }
+      active_nodes = next_nodes;
+    }
+    let mut results = BTreeSet::new();
+    for node in active_nodes {
+      for (key, _) in node.children.range(partial.to_string()..) {
+        if !key.starts_with(partial) { break; }
+        if key != WILDCARD { results.insert(key.clone()); }
       }
     }
-    node.children.range(partial.to_string()..).map(|(key,_)| key).take_while(|key| key.starts_with(partial)).collect()
+    results.into_iter().collect()
   }
 
-  fn common_prefix(matches: &[&String]) -> String {
+  fn common_prefix(matches: &[String]) -> String {
     let first = match matches.first() {
       Some(s) => s.as_str(),
       None => return String::new(),
