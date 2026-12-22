@@ -7,6 +7,8 @@ use std::{
   io::{stdout,Write},
 };
 
+use crate::interfaces::CompletionResult;
+
 use super::*;
 
 ///////////// CLI
@@ -25,6 +27,7 @@ impl CLI {
       Err(err) => return Err(format!("Failed to enable terminal raw mode: {}", err)),
     }
     let mut buffer = String::new();
+    let mut tab_pressed = false;
     Self::redraw_line(prompt,&buffer);
     let result = loop {
       let event = match event::read() {
@@ -33,6 +36,7 @@ impl CLI {
       };
       if let Event::Key(KeyEvent { code, modifiers, .. }) = event {
         match code {
+          KeyCode::Tab => { tab_pressed = self.complete_input(prompt, &mut buffer, tab_pressed); },
           KeyCode::Enter => {
             print!("\r\n");
             let _ = stdout().flush();
@@ -75,11 +79,29 @@ impl CLI {
             print!("{}",c);
             let _ = stdout().flush();
           },
-          _ => {},
+          _ => tab_pressed = false,
         }
       }
     };
     let _ = terminal::disable_raw_mode();
     result
+  }
+
+  fn complete_input(&self, prompt: &str, buffer: &mut String, show_candidates: bool) -> bool {
+    match self.dictionary.complete(buffer) {
+      CompletionResult::Updated(new_buffer) => {
+        *buffer = new_buffer;
+        Self::redraw_line(prompt,buffer);
+        false
+      },
+      CompletionResult::Candidates(list) => {
+        if show_candidates {
+          print!("\r\n{}\r\n",list.join("  "));
+          Self::redraw_line(prompt,buffer);
+        }
+        true
+      },
+      CompletionResult::None => false,
+    }
   }
 }
