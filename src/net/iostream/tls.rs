@@ -1,16 +1,20 @@
 use openssl::{
   error::ErrorStack,
-  ssl::{NameType,SniError,SslAcceptor,SslContextBuilder,SslMethod,SslStream},
+  ssl::{NameType,SniError,SslAcceptor,SslMethod,SslStream},
 };
 use std::{
   collections::HashMap,
   io,
-  net::{SocketAddr,TcpStream},
-  sync::Arc,
   time::Duration,
 };
 
-use crate::security::secrets::{PrivateKeySecret,X509Secret};
+use crate::{
+  net::{SocketAddr,TcpStream},
+  security::{
+    certs::TlsCertBundle,
+  },
+  sync::Arc,
+};
 
 use super::*;
 
@@ -26,25 +30,6 @@ impl IoStream for SslStream<TcpStream> {
 
   fn peer_addr(&self) -> io::Result<SocketAddr> {
     self.get_ref().peer_addr()
-  }
-}
-
-///////////// TlsCertBundle
-
-pub struct TlsCertBundle {
-  pub cert:  X509Secret,
-  pub chain: Vec<X509Secret>,
-  pub key:   PrivateKeySecret,
-}
-
-impl TlsCertBundle {
-  pub fn apply_secret_bundle(builder: &mut SslContextBuilder, bundle: &TlsCertBundle) -> Result<(), ErrorStack> {
-    builder.set_certificate(&bundle.cert)?;
-    for intermediate in &bundle.chain {
-      builder.add_extra_chain_cert(intermediate.0.clone())?;
-    }
-    builder.set_private_key(&bundle.key)?;
-    builder.check_private_key()
   }
 }
 

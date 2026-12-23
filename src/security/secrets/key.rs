@@ -9,6 +9,7 @@ use super::*;
 
 ///////////// PrivateKeySecret
 
+#[derive(Debug)]
 pub struct PrivateKeySecret(pub PKey<Private>);
 
 impl Deref for PrivateKeySecret {

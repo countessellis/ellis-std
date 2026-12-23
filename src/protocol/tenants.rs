@@ -5,7 +5,8 @@ use crate::{
   net::HttpRequest,
   protocol::*,
 };
-
+#[cfg(feature = "tls")]
+use crate::security::certs::ServerCerts;
 
 ///////////// Tenants
 
@@ -13,6 +14,8 @@ use crate::{
 pub struct Tenants {
   pub hosts:  HashMap<String,String>,
   pub labels: HashMap<String,Sender<SubsystemRequest>>,
+  #[cfg(feature = "tls")]
+  pub certs:  ServerCerts,
 }
 
 impl Tenants {
@@ -20,6 +23,8 @@ impl Tenants {
     let tenants: String = config.get("tenants");
     let mut hosts:  HashMap<String,String> = HashMap::new();
     let mut labels: HashMap<String,Sender<SubsystemRequest>> = HashMap::new();
+    #[cfg(feature = "tls")]
+    let certs: ServerCerts = ServerCerts::new();
     let (tx,rx) = unbounded::<SubsystemRequest>();
     match init(&config,rx) {
       Ok(()) => {
@@ -59,8 +64,10 @@ impl Tenants {
     }
     log::debug!("{:?}\n{:?}",hosts,labels.keys());
     Self {
-      hosts: hosts,
+      hosts:  hosts,
       labels: labels,
+      #[cfg(feature = "tls")]
+      certs:  certs,
     }
   }
 
@@ -99,6 +106,18 @@ impl Tenants {
     } else {
       None
     }
+  }
+
+  #[cfg(all(feature = "tls",feature = "cert-auth"))]
+  pub fn certs_from_db(&mut self, db: &Sender<SubsystemRequest>) -> Result<(),String> {
+    for (label,_) in &self.labels {
+      let hostnames: Vec<String> = self.hosts.iter().filter_map(|(hostname,l)| if l == label { Some(hostname.clone()) } else { None }).collect();
+      match self.certs.from_db(db,&hostnames) {
+        Ok(()) => {},
+        Err(err) => return Err(format!("Failed to load certs from database: {}",err)),
+      }
+    }
+    Ok(())
   }
 }
 

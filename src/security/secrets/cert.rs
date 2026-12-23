@@ -9,6 +9,7 @@ use super::*;
 
 ///////////// X509Secret
 
+#[derive(Debug)]
 pub struct X509Secret(pub X509);
 
 impl Deref for X509Secret {

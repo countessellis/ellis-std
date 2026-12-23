@@ -14,7 +14,7 @@ use super::*;
 ///////////// CA
 
 impl CA {
-  pub fn generate_csr(common_name: &str, sans: &[&str], bits: u32) -> Result<(SecretBox<X509ReqSecret>,SecretBox<PrivateKeySecret>),String> {
+  pub fn generate_csr<S: AsRef<str>>(common_name: &str, sans: &[S], bits: u32) -> Result<(SecretBox<X509ReqSecret>,SecretBox<PrivateKeySecret>),String> {
     let rsa = match Rsa::generate(bits) {
       Ok(rsa) => rsa,
       Err(err) => return Err(format!("Failed to generate RSA key for CSR: {}",err)),
@@ -32,7 +32,7 @@ impl CA {
     Ok((SecretBox::new(Box::new(X509ReqSecret(csr))),SecretBox::new(Box::new(PrivateKeySecret(pkey)))))
   }
 
-  pub fn build_csr(common_name: &str, sans: &[&str], pkey: &PKey<Private>) -> Result<X509Req,String> {
+  pub fn build_csr<S: AsRef<str>>(common_name: &str, sans: &[S], pkey: &PKey<Private>) -> Result<X509Req,String> {
     let mut name_builder = match X509NameBuilder::new() {
       Ok(builder) => builder,
       Err(err) => return Err(format!("Failed to create X509NameBuilder: {}", err)),
@@ -61,6 +61,7 @@ impl CA {
     if !sans.is_empty() {
       let mut san_builder = SubjectAlternativeName::new();
       for entry in sans {
+        let entry: &str = entry.as_ref();
         match entry.parse::<IpAddr>() {
           Ok(_) => {
             san_builder.ip(entry);

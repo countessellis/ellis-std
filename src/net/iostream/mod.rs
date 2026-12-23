@@ -6,4 +6,4 @@ pub mod tls;
 pub use httprequest::HttpRequest;
 pub use iostream::IoStream;
 #[cfg(feature = "tls")]
-pub use tls::{TlsAcceptor,TlsCertBundle};
+pub use tls::TlsAcceptor;
