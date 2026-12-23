@@ -44,5 +44,12 @@ impl Artifacts {
   pub(crate) fn get(&mut self, label: &String) -> Option<Artifact> {
     self.artifacts.get(label).cloned()
   }
+
+  pub(crate) fn delete(&mut self, label: &String) -> Option<()> {
+    match self.artifacts.remove(label) {
+      Some(_) => Some(()),
+      None    => None,
+    }
+  }
 }
 

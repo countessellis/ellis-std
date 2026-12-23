@@ -18,6 +18,8 @@ pub enum SecretsDBOperation {
   InsertSecret   { label: String, secret:   Secret },
   GetArtifact    { label: String },
   GetSecret      { label: String },
+  DeleteArtifact { label: String },
+  DeleteSecret   { label: String },
   ListArtifacts,
   ListSecrets,
   #[cfg(feature = "cert-auth")]
@@ -33,6 +35,8 @@ impl fmt::Display for SecretsDBOperation {
       Self::InsertSecret   { label, .. } => write!(f,"insert secret '{}'",label),
       Self::GetArtifact    { label, .. } => write!(f,"get artifact '{}'",label),
       Self::GetSecret      { label, .. } => write!(f,"get secret '{}'",label),
+      Self::DeleteArtifact { label, .. } => write!(f,"delete artifact '{}'",label),
+      Self::DeleteSecret   { label, .. } => write!(f,"delete secret '{}'",label),
       Self::ListArtifacts                => write!(f,"list artifacts"),
       Self::ListSecrets                  => write!(f,"list secrets"),
       #[cfg(feature = "cert-auth")]

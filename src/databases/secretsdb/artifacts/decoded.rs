@@ -1,3 +1,4 @@
+use std::fmt;
 use openssl::{
   pkey::{PKey,Private},
   x509::X509,
@@ -13,6 +14,18 @@ pub enum DecodedArtifact {
   X509(SecretBox<X509Secret>),
   Aes(SecretSlice<u8>),
   Rsa(SecretBox<PrivateKeySecret>),
+}
+
+impl fmt::Display for DecodedArtifact {
+  fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+    match self {
+      Self::Data(_) => write!(f,"DATA"),
+      Self::Text(_) => write!(f,"TEXT"),
+      Self::X509(_) => write!(f,"X509"),
+      Self::Aes(_)  => write!(f,"AES KEY"),
+      Self::Rsa(_)  => write!(f,"RSA KEY"),
+    }
+  }
 }
 
 impl From<Vec<u8>> for DecodedArtifact { fn from(data: Vec<u8>) -> Self { Self::Data(SecretSlice::from(data)) } }

@@ -44,4 +44,11 @@ impl Secrets {
   pub fn get(&mut self, label: &String) -> Option<Secret> {
     self.secrets.get(label).cloned()
   }
+
+  pub(crate) fn delete(&mut self, label: &String) -> Option<()> {
+    match self.secrets.remove(label) {
+      Some(_) => Some(()),
+      None    => None,
+    }
+  }
 }

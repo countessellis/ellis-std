@@ -111,7 +111,7 @@ impl Artifact {
     }
   }
 
-  pub fn encode(decoded: &DecodedArtifact) -> Result<Self, String> {
+  pub fn encode(decoded: &DecodedArtifact) -> Result<Self,String> {
     match decoded {
       DecodedArtifact::Data(data) => Ok(Self { format: ArtifactFormat::Data, artifact: SecretSlice::from(data.expose_secret().to_vec()) }),
       DecodedArtifact::Text(text) => Ok(Self { format: ArtifactFormat::Text, artifact: SecretSlice::from(text.expose_secret().as_bytes().to_vec()) }),
@@ -137,7 +137,7 @@ impl Artifact {
     }
   }
 
-  pub fn to_file(&self, path: &String) -> Result<(), String> {
+  pub fn to_file(&self, path: &String) -> Result<(),String> {
     let file_path = Path::new(path);
     if let Some(parent) = file_path.parent() && !parent.as_os_str().is_empty() {
       match fs::create_dir_all(parent) {
@@ -151,7 +151,7 @@ impl Artifact {
     }
   }
 
-  pub fn from_file(path: &str, format: &ArtifactFormat) -> Result<Self, String> {
+  pub fn from_file(path: &str, format: &ArtifactFormat) -> Result<Self,String> {
     let raw = match fs::read(path) {
       Ok(raw) => raw,
       Err(err) => return Err(format!("Failed to read artifact from {}: {}",path,err)),

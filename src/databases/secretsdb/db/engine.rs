@@ -36,6 +36,20 @@ impl SecretsDB {
                   None         => SecretsDBResponse::None,
                 }
               },
+              SecretsDBOperation::DeleteArtifact { label } => {
+                log::debug!("Received request to delete artifact labeled '{}'.",label);
+                match self.delete_artifact(&label) {
+                  Some(()) => SecretsDBResponse::Ok,
+                  None     => SecretsDBResponse::None,
+                }
+              },
+              SecretsDBOperation::DeleteSecret { label } => {
+                log::debug!("Received request to delete secret labeled '{}'.",label);
+                match self.delete_secret(&label) {
+                  Some(()) => SecretsDBResponse::Ok,
+                  None     => SecretsDBResponse::None,
+                }
+              },
               SecretsDBOperation::ListArtifacts => {
                 log::debug!("Received request to list artifacts.");
                 SecretsDBResponse::Text(format!("{}",self.artifacts))
@@ -57,6 +71,7 @@ impl SecretsDB {
               },
               SecretsDBOperation::Exit => {
                 exit = true;
+                self.save();
                 SecretsDBResponse::Exit
               },
               SecretsDBOperation::None => SecretsDBResponse::None,
@@ -65,7 +80,6 @@ impl SecretsDB {
               log::error!("Failed to send response for {} operation.",operation);
             }
             if exit { 
-              self.save();
               return;
             }
           },

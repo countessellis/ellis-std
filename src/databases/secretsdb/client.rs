@@ -38,6 +38,34 @@ impl SecretsDBClient {
     }
   }
 
+  pub fn delete_artifact(db: &Sender<SubsystemRequest>, label: &String) -> Result<(),String> {
+    log::debug!("Client submitting request to secrets subsystem to delete artifact labeled '{}'.",label);
+    match SubsystemRequest::send::<SecretsDBOperation,SecretsDBResponse>(db,SecretsDBOperation::DeleteArtifact { label: label.clone() }) {
+      Ok(response) => {
+        match response {
+          SecretsDBResponse::Ok => Ok(()),
+          SecretsDBResponse::Error(err) => Err(format!("Delete operation failed: {}",err)),
+          _ => Err(format!("Unexpected response from database, wrong message type!")),
+        }
+      },
+      Err(err) => Err(format!("Failed to receive response from database: {}",err)),
+    }
+  }
+
+  pub fn delete_secret(db: &Sender<SubsystemRequest>, label: &String) -> Result<(),String> {
+    log::debug!("Client submitting request to secrets subsystem to delete secret labeled '{}'.",label);
+    match SubsystemRequest::send::<SecretsDBOperation,SecretsDBResponse>(db,SecretsDBOperation::DeleteSecret { label: label.clone() }) {
+      Ok(response) => {
+        match response {
+          SecretsDBResponse::Ok => Ok(()),
+          SecretsDBResponse::Error(err) => Err(format!("Delete operation failed: {}",err)),
+          _ => Err(format!("Unexpected response from database, wrong message type!")),
+        }
+      },
+      Err(err) => Err(format!("Failed to receive response from database: {}",err)),
+    }
+  }
+
   pub fn get_artifact(db: &Sender<SubsystemRequest>, label: &String) -> Result<Artifact,String> {
     log::debug!("Client submitting request to secrets subsystem to get an artifact labeled '{}'.",label);
     match SubsystemRequest::send::<SecretsDBOperation,SecretsDBResponse>(db,SecretsDBOperation::GetArtifact { label: label.clone() }) {
@@ -104,6 +132,20 @@ impl SecretsDBClient {
         match response {
           SecretsDBResponse::Artifact(artifact) => Ok(artifact.clone()),
           SecretsDBResponse::Error(err) => Err(format!("Cert signing operation failed: {}",err)),
+          _ => Err(format!("Unexpected response from database, wrong message type!")),
+        }
+      },
+      Err(err) => Err(format!("Failed to receive response from database: {}",err)),
+    }
+  }
+
+  pub fn exit(db: &Sender<SubsystemRequest>) -> Result<(),String> {
+    log::debug!("Client submitting request to exit.");
+    match SubsystemRequest::send::<SecretsDBOperation,SecretsDBResponse>(db,SecretsDBOperation::Exit) {
+      Ok(response) => {
+        match response {
+          SecretsDBResponse::Exit => Ok(()),
+          SecretsDBResponse::Error(err) => Err(format!("List operation failed: {}",err)),
           _ => Err(format!("Unexpected response from database, wrong message type!")),
         }
       },

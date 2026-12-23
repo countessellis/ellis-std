@@ -110,6 +110,10 @@ impl SecretsDB {
     self.secrets.get(label)
   }
 
+  pub fn delete_secret(&mut self, label: &String) -> Option<()> {
+    self.secrets.delete(label)
+  }
+
   pub fn insert_artifact(&mut self, label: &String, artifact: &Artifact) -> Option<Artifact> {
     log::debug!("Inserting new artifact labeled '{}'",label);
     let old: Option<Artifact> = self.artifacts.insert(label,artifact);
@@ -119,5 +123,9 @@ impl SecretsDB {
 
   pub fn get_artifact(&mut self, label: &String) -> Option<Artifact> {
     self.artifacts.get(label)
+  }
+
+  pub fn delete_artifact(&mut self, label: &String) -> Option<()> {
+    self.artifacts.delete(label)
   }
 }
