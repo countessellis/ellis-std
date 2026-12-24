@@ -19,9 +19,12 @@ impl CLI {
 ------------------------
 ",self.config.get("intro"));
     loop {
-      let prompt:  String = self.config.get("prompt");
-      let request: String = match self.read_line(&prompt) {
-        Ok(line) => line.trim().to_string(),
+      let request: String = match self.read_line() {
+        Ok(Some(line)) => line.trim().to_string(),
+        Ok(None) => {
+          println!("Goodbye!");
+          break;
+        },
         Err(err) => {
           eprintln!("ERROR: {}", err);
           break;
@@ -33,15 +36,15 @@ impl CLI {
           match response {
             SubsystemResponse::Text(response) => println!("{}",response),
             SubsystemResponse::Error(err) => eprintln!("ERROR: {}",err),
-            SubsystemResponse::Exit => break,
+            SubsystemResponse::Exit => {
+              crate::protocol::trigger_shutdown();
+              println!("Goodbye!");
+              break;
+            },
             _ => eprintln!("ERROR: Unexpected response from backend."),
           }
         },
         Err(err) => eprintln!("Failed to get a response from backend: {}",err),
-      }
-      if !self.housekeeping() {
-        println!("Goodbye!");
-        break;
       }
       thread::sleep(Duration::from_secs(DEFAULT_WAIT));
     }
