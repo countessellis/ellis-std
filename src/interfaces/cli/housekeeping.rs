@@ -16,7 +16,7 @@ impl CLI {
             let response: SubsystemResponse = match parts[0] {
               "prompt" => {
                 if parts.len() > 1 {
-                  self.config.set(&"prompt".to_string(),&parts[1..].join(" "));
+                  self.config.prompt = parts[1..].join(" ");
                   SubsystemResponse::Ok
                 } else { SubsystemResponse::Error(format!("Prompt update requires a prompt.")) }
               },

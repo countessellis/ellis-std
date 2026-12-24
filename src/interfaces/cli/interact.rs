@@ -17,7 +17,7 @@ impl CLI {
 ------------------------
   Type 'exit' to quit.
 ------------------------
-",self.config.get("intro"));
+",self.config.intro);
     loop {
       let request: String = match self.read_line() {
         Ok(Some(line)) => line.trim().to_string(),

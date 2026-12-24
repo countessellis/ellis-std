@@ -4,24 +4,24 @@ use std::{
 };
 
 use crate::{
-  collections::Config,
-  interfaces::{CompletionDictionary,History},
+  interfaces::History,
   protocol::*,
 };
+
+use super::*;
 
 ///////////// CLI
 
 #[derive(Debug,Clone)]
 pub struct CLI {
-  pub(super) config:     Config,
+  pub(super) config:     CLIConfig,
   pub(super) history:    History,
-  pub(super) dictionary: CompletionDictionary,
   pub(super) subsystems: Subsystems,
   pub(super) listeners:  SubsystemListeners,
 }
 
 impl CLI {
-  pub fn init(config: &Config, syntax: &[&str], outgoing: &Sender<SubsystemRequest>, incoming: &Receiver<SubsystemRequest>) {
+  pub fn init(config: &CLIConfig, outgoing: &Sender<SubsystemRequest>, incoming: &Receiver<SubsystemRequest>) {
     log::info!("Initializing CLI...");
     let mut subsystems: Subsystems = Default::default();
     let mut listeners:  SubsystemListeners = Default::default();
@@ -30,7 +30,6 @@ impl CLI {
     let mut cli: Self = Self {
       config:     config.clone(),
       history:    History::new(),
-      dictionary: CompletionDictionary::new(syntax),
       subsystems: subsystems,
       listeners:  listeners,
     };

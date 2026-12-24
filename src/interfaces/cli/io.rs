@@ -28,7 +28,7 @@ impl CLI {
       Ok(()) => {},
       Err(err) => return Err(format!("Failed to enable terminal raw mode: {}",err)),
     }
-    let mut active_prompt = self.config.get("prompt");
+    let mut active_prompt = self.config.prompt.clone();
     let mut buffer = String::new();
     let mut tab_pressed = false;
     Self::redraw_line(&active_prompt,&buffer);
@@ -38,9 +38,8 @@ impl CLI {
         let _ = stdout().flush();
         break Ok(None);
       }
-      let current_prompt = self.config.get("prompt");
-      if current_prompt != active_prompt {
-        active_prompt = current_prompt;
+      if self.config.prompt != active_prompt {
+        active_prompt = self.config.prompt.clone();
         Self::redraw_line(&active_prompt,&buffer);
       }
       match event::poll(Duration::from_millis(100)) {
@@ -108,7 +107,7 @@ impl CLI {
   }
 
   fn complete_input(&self, prompt: &str, buffer: &mut String, show_candidates: bool) -> bool {
-    match self.dictionary.complete(buffer) {
+    match self.config.syntax.complete(buffer) {
       CompletionResult::Updated(new_buffer) => {
         *buffer = new_buffer;
         Self::redraw_line(prompt,buffer);
