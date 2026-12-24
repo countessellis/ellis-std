@@ -32,7 +32,15 @@ impl CLI {
             }
           } else {}
         },
-        Err(_) => log::error!("Failed to decode command."),
+        Err(operation) => {
+          match operation.downcast::<SubsystemOperation>() {
+            Ok(operation) => match *operation {
+              SubsystemOperation::Exit => return false,
+              _ => {},
+            },
+            Err(_) => log::error!("Failed to decode command."),
+          }
+        },
       }
     }
     return true;

@@ -58,7 +58,19 @@ impl ApronStore {
             }
             if exit { return; }
           },
-          Err(_) => {
+          Err(operation) => {
+            match operation.downcast::<SubsystemOperation>() {
+              Ok(operation) => match *operation {
+                SubsystemOperation::Exit => {
+                  if request.response.send(Box::new(SubsystemResponse::Exit)).is_err() {
+                    log::error!("Failed to send response for {} operation.",operation);
+                  }
+                  return;
+                },
+                _ => {},
+              },
+              Err(_) => {},
+            }
             log::error!("Operation sent to Apron wasn't an Apron operation.");
             let response: ApronResponse = ApronResponse::Error(format!("Operation sent to Apron subsystem wasn't an Apron operation."));
             if request.response.send(Box::new(response)).is_err() {

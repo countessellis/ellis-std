@@ -37,6 +37,21 @@ impl Subsystems {
       tx
     }).clone()
   }
+
+  pub fn exit_all(&self) {
+    for (name,tx) in &self.subsystems {
+      if let Err(err) = SubsystemRequest::send_async(tx,SubsystemOperation::Exit) {
+        log::warn!("Failed to send exit to subsystem '{}': {}",name,err);
+      }
+    }
+  }
+
+  pub fn finalize(&self) {
+    let shutdown_target = self.clone();
+    crate::protocol::on_shutdown(move || {
+      shutdown_target.exit_all();
+    });
+  }
 }  
 
 ///////////// SubsystemListeners

@@ -24,6 +24,7 @@ websocket = ["dep:tungstenite"]
 chrono = "0.4"
 crossbeam-channel = { version = "0.5" }
 crossterm = "0.29.0"
+ctrlc = { version = "3.4", features = ["termination"] }
 data-encoding = { version = "2.11", optional = true }
 httparse = "1.10"
 log = "0.4"

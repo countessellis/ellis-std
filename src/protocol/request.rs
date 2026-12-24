@@ -30,5 +30,17 @@ impl SubsystemRequest {
       Err(err) => Err(format!("Failed to receive response from subsystem: {}",err)),
     }
   }
+
+  pub fn send_async<Operation>(subsystem: &Sender<SubsystemRequest>, operation: Operation) -> Result<(), String>
+  where Operation: Any + Send,
+  {
+    let (tx, _rx) = bounded::<Box<dyn Any + Send>>(1);
+    let request = SubsystemRequest {
+      operation: Box::new(operation),
+      response:  tx,
+    };
+    let _ = subsystem.send(request).is_err();
+    Ok(())
+  }
 }
 

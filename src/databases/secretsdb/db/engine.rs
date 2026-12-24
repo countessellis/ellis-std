@@ -83,7 +83,19 @@ impl SecretsDB {
               return;
             }
           },
-          Err(_) => {
+          Err(operation) => {
+            match operation.downcast::<SubsystemOperation>() {
+              Ok(operation) => match *operation {
+                SubsystemOperation::Exit => {
+                  if request.response.send(Box::new(SubsystemResponse::Exit)).is_err() {
+                    log::error!("Failed to send response for {} operation.",operation);
+                  }
+                  return;
+                },
+                _ => {},
+              },
+              Err(_) => {},
+            }
             log::error!("Operation sent to SecretsDB wasn't a SecretsDB operation.");
             let response: SecretsDBResponse = SecretsDBResponse::Error(format!("Operation sent to Database subsystem wasn't a Database operation."));
             if request.response.send(Box::new(response)).is_err() {

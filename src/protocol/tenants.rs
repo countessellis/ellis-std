@@ -71,6 +71,21 @@ impl Tenants {
     }
   }
 
+  pub fn exit_all(&self) {
+    for (name,tx) in &self.labels {
+      if let Err(err) = SubsystemRequest::send_async(tx,SubsystemOperation::Exit) {
+        log::warn!("Failed to send exit to subsystem '{}': {}",name,err);
+      }
+    }
+  }
+
+  pub fn finalize(&self) {
+    let shutdown_target = self.clone();
+    crate::protocol::on_shutdown(move || {
+      shutdown_target.exit_all();
+    });
+  }
+
   pub fn by_request(&self, request: &HttpRequest) -> Option<Sender<SubsystemRequest>> {
     let host: Option<String> = request.header("Host").map(|h| h.split(':').next().unwrap_or(h).to_string());
     log::debug!("{:?}",host);
