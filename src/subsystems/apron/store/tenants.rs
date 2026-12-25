@@ -1,12 +1,15 @@
-use crossbeam_channel::Receiver;
-use serde_json::Value;
+use crossbeam_channel::{unbounded,Sender};
+
+use crate::collections::{Config,HashMap};
+#[cfg(feature = "tls")]
+use crate::security::certs::ServerCerts;
 
 use super::*;
 
 ///////////// ApronStore
 
 impl ApronStore {
-  pub fn gen_tenants(config: &Config) -> Result<(),String>) -> Tenants {
+  pub fn gen_tenants(config: &Config) -> Tenants {
     let tenants: String = config.get("tenants");
     let mut hosts:  HashMap<String,String> = HashMap::new();
     let mut labels: HashMap<String,Sender<SubsystemRequest>> = HashMap::new();
@@ -50,7 +53,7 @@ impl ApronStore {
       }
     }
     log::debug!("{:?}\n{:?}",hosts,labels.keys());
-    Self {
+    Tenants {
       hosts:  hosts,
       labels: labels,
       #[cfg(feature = "tls")]
