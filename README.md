@@ -77,6 +77,7 @@ The fs module includes filesystem related modules, and also re-exports std::fs::
 The interfaces module includes interface subsystems that send requests to the main thread.
 
 * CLI - Command line interface that interacts with the user in prompts and responses.
+* CompletionDictionary - A collection designed to provide command completion for interfaces, wrapped around a BTreeMap.
 * History - A history collection wrapped around collections::Table for use in interfaces, with ability to use prev() and next() to move the active cell.
 
 ### Net
@@ -85,7 +86,6 @@ The net module includes the following network objects, for reuse across applicat
 
 * HttpRequest - A replacement for tiny_http::Request that works with IoStream without tiny_http.
 * IoStream - An implementation of TcpStream that allows control of the socket for HttpRequest and tungstenite::WebSocket without the limitations of tiny_http (websocket support requires feature websocket).
-* TlsCertBundle - Certificate bundles for use with TlsAcceptor (requires feature tls)
 * TlsAcceptor - A TLS stream connector for IoStream (requires feature tls)
 
 ### Protocol
@@ -93,9 +93,12 @@ The net module includes the following network objects, for reuse across applicat
 The basis for a common architecture for cross-thread messaging, adapted from KESTREL's subsystems:
 
 * Subsystems - A collection that creates and holds channel endpoints for subsystems labeled by name, for a unified subsystem interface.
+* SubsystemOperation - A generic operation enum for use with SubsystemRequests, when per subsystem operations or string operatons don't make sense, currently just Exit and None.
 * SubsystemRequest - The request, made up of a generic request box and a channel sender for responses to be sent back.
 * SubsystemResponse - The response, with commonly used flavours, anything custom will implement its own.
 * Tenants - A collection similar to Subsystems that facilitates subsystems connected to routing by hostname and path from IoStream.
+
+In addition, shutdown doesn't contain objects, it's a set of statics and functions to handle shutting down subsystems when CTRL-C or termination occurs.
 
 ### Security
 
@@ -104,6 +107,11 @@ The security module includes components for secret handling, cryptography, and c
 In security/cert-auth:
 
 * CA - A certificate authority implementation that can be used stand-alone and is embedded in SecretsDB in the database module (requires feature cert-auth)
+
+In security/certs:
+
+* TlsCertBundle - A certificate, chain, and key bundle for use with ServerCerts and TlsAcceptor (requires feature tls)
+* ServerCerts- A collection of TlsCertBundles with alt name lookup, primarily for use by Tenantss (requires feature tls)
 
 In security/secrets:
 
