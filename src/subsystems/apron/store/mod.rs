@@ -1,5 +1,6 @@
-pub mod store;
 pub mod engine;
+pub mod store;
+pub mod tenants;
 
 pub use store::ApronStore;
 
