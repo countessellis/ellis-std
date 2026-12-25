@@ -5,14 +5,11 @@ use std::{
   thread,
 };
 
-use crate::collections::Config;
-
 use super::*;
 
 ///////////// ApronStore
 
 pub struct ApronStore {
-  pub path:         String,
   pub server:       ApronFrame,
   pub users:        ApronUsers,
   pub logstore:     ApronLogStore,
@@ -20,16 +17,15 @@ pub struct ApronStore {
 }
 
 impl ApronStore {
-  pub fn init(config: &Config, requests: Receiver<SubsystemRequest>) -> Result<(),String>{
+  pub fn init(config: &ApronConfig, requests: Receiver<SubsystemRequest>) -> Result<(),String>{
     log::info!("Initializing Apron Store...");
-    let cache_dir: String = config.get("cache_dir");
-    if cache_dir.is_empty() {
+    if config.cache_dir.is_empty() {
       log::error!("Cache directory not defined in config, Apron Store cannot be initialized.");
       return Err(format!("Cache directory not defined in config, Apron Store cannot be initialized"));
     }
-    if matches!(config.get("clean_cache").trim().to_ascii_lowercase().as_str(),"true"|"1"|"yes"|"on") {
+    if config.clean_cache {
       log::info!("Cleaning old cache.");
-      if let Ok(entries) = fs::read_dir(&cache_dir) {
+      if let Ok(entries) = fs::read_dir(&config.cache_dir) {
         for entry in entries.flatten() {
           let entry_path = entry.path();
           if let Ok(file_type) = entry.file_type() {
@@ -42,21 +38,21 @@ impl ApronStore {
         }
       }
     }
-    match fs::create_dir_all(&cache_dir) {
-      Ok(()) => log::info!("Created cache directory {} if absent.",cache_dir),
+    match fs::create_dir_all(&config.cache_dir) {
+      Ok(()) => log::info!("Created cache directory {} if absent.",config.cache_dir),
       Err(_) => {
-        log::error!("Failed to create cache directory {}.",cache_dir);
-        return Err(format!("Failed to create cache directory {}.",cache_dir));
+        log::error!("Failed to create cache directory {}.",config.cache_dir);
+        return Err(format!("Failed to create cache directory {}.",config.cache_dir));
       },
     }
     let server_frame: ApronFrame = ApronFrame::Server {
       apron:        APRON_VERSION,
       auth:         APRON_SUPPORTED_AUTH.iter().map(|auth| auth.to_string()).collect(),
       signup:       Some(APRON_SUPPORTED_SIGNUP.iter().map(|signup| signup.to_string()).collect()),
-      title:        { let title: String = config.get("server_title"); if title.is_empty() { None } else { Some(title) } },
-      description:  { let description: String = config.get("server_description"); if description.is_empty() { None } else { Some(description) } },
-      capabilities: Some(DEFAULT_APRON_CAPABILITIES.iter().map(|capability| capability.to_string()).collect()),
-      welcome:      { let welcome: String = config.get("server_welcome"); if welcome.is_empty() { None } else { Some(welcome) } },
+      title:        { let title: String = config.server_title.clone(); if title.is_empty() { None } else { Some(title) } },
+      description:  { let description: String = config.server_description.clone(); if description.is_empty() { None } else { Some(description) } },
+      capabilities: Some(APRON_CAPABILITIES.iter().map(|capability| capability.to_string()).collect()),
+      welcome:      { let welcome: String = config.server_welcome.clone(); if welcome.is_empty() { None } else { Some(welcome) } },
       ping:         Some(30),
     };
     let mut logstore: ApronLogStore = match ApronLogStore::new(config) {
@@ -67,7 +63,6 @@ impl ApronStore {
       },
     };
     let mut store: Self = Self {
-      path:         cache_dir.clone(),
       server:       server_frame,
       users:        logstore.users(),
       logstore:     logstore,

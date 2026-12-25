@@ -1,5 +1,6 @@
 pub mod agent;
 pub mod body;
+pub mod config;
 pub mod defaults;
 pub mod embed;
 pub mod error;
@@ -16,9 +17,10 @@ pub mod user;
 
 pub(super) use defaults::*;
 
-pub use agent::{ApronAgent};
-pub use body::{ApronBody};
-pub use embed::{ApronEmbed};
+pub use agent::ApronAgent;
+pub use body::ApronBody;
+pub use config::ApronConfig;
+pub use embed::ApronEmbed;
 pub use error::{ApronError,ApronErrorBody,ApronErrorCode};
 pub use frame::{ApronFrame,BareMessage,WireFrame};
 pub use id::ApronId;

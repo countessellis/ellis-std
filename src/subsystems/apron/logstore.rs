@@ -6,7 +6,7 @@ use std::{
   io::{BufReader,BufWriter,Write},
 };
 
-use crate::collections::{Config,HashMap,Sequence};
+use crate::collections::{HashMap,Sequence};
 
 use super::*;
 
@@ -15,8 +15,7 @@ use super::*;
 #[derive(Clone,Debug)]
 pub struct ApronLogStore {
   pub sequence:       Sequence,
-  pub config:         Config,
-  pub path:           String,
+  pub config:         ApronConfig,
   pub rooms:          ApronRooms,
   pub users:          ApronUsers,
   pub logs:           Vec<ApronLog>,
@@ -24,19 +23,19 @@ pub struct ApronLogStore {
 }
 
 impl ApronLogStore {
-  pub fn new(config: &Config) -> Option<Self> {
+  pub fn new(config: &ApronConfig) -> Option<Self> {
+    let mut config: ApronConfig = config.clone();
     log::info!("Initializing Apron Log Store...");
-    let mut cache_dir: String = config.get("cache_dir");
-    if !cache_dir.is_empty() {
-      cache_dir = format!("{}/{}",cache_dir,DEFAULT_APRON_LOG_DIR);
-      match fs::create_dir_all(&cache_dir) {
-        Ok(()) => log::info!("Created cache directory {} if absent.",cache_dir),
+    if !config.cache_dir.is_empty() {
+      config.apron_log_dir = format!("{}/{}",config.cache_dir,if config.apron_log_dir.is_empty() { DEFAULT_APRON_LOG_DIR.to_string() } else { config.apron_log_dir });
+      match fs::create_dir_all(&config.apron_log_dir) {
+        Ok(()) => log::info!("Created apron log directory {} if absent.",config.apron_log_dir),
         Err(_) => {
-          log::error!("Failed to create cache directory {}.",cache_dir);
+          log::error!("Failed to create apron log directory {}.",config.apron_log_dir);
           return None;
         },
       }
-      Self::load_logs(&config,&cache_dir)
+      Self::load_logs(&config)
     } else {
       log::error!("Cache directory not defined in config, Apron Store cannot be initialized.");
       None
@@ -169,7 +168,7 @@ impl ApronLogStore {
     };
     self.logs.insert(idx, entry.clone());
     if let ApronLogPayload::Message(ref message) = entry.payload && let Some(ref message_id) = message.message_id && let Some(ref room_id) = message.room_id { self.known_messages.insert(message_id.clone(),room_id.clone()); }
-    match File::create(format!("{}/{}.log",self.path,entry.log_id)) {
+    match File::create(format!("{}/{}.log",self.config.apron_log_dir,entry.log_id)) {
       Ok(file) => {
         let mut writer = BufWriter::new(file);
         match serde_json::to_vec(entry) {
@@ -189,12 +188,12 @@ impl ApronLogStore {
     }
   }
 
-  pub fn load_logs(config: &Config, path: &String) -> Option<ApronLogStore> {
+  pub fn load_logs(config: &ApronConfig) -> Option<ApronLogStore> {
     let mut sequence: Sequence = Default::default();
-    let files = match fs::read_dir(path) {
+    let files = match fs::read_dir(&config.apron_log_dir) {
       Ok(files) => files,
       Err(err)  => {
-        log::error!("Failed to read directory {}: {}",path,err);
+        log::error!("Failed to read directory {}: {}",config.apron_log_dir,err);
         return None;
       },
     };
@@ -244,8 +243,8 @@ impl ApronLogStore {
     let default_room: ApronId = match rooms.keys().filter_map(|id| match id.to_time() { Some(timestamp) => Some((timestamp,id)), None => None }).min_by_key(|(timestamp,_)| *timestamp).map(|(_,id)| id.clone()) {
       Some(default_room) => default_room,
       None => {
-        let room_title:       String = config.get("default_room_title");
-        let room_description: String = config.get("default_room_description");
+        let room_title:       String = config.default_room_title.clone();
+        let room_description: String = config.default_room_description.clone();
         let id: ApronId = {
           let id: u64 = Utc::now().timestamp_millis() as u64;
           ApronId::new((if id <= *sequence { sequence.next() } else { sequence.sequence = id; id }).to_string())
@@ -259,7 +258,7 @@ impl ApronLogStore {
         rooms.insert(default_room.room_id.clone(),(default_room.clone(),Default::default()));
         let room = default_room.to_log(&id);
         logs.push(room.clone());
-        match File::create(format!("{}/{}.log",path,id)) {
+        match File::create(format!("{}/{}.log",config.apron_log_dir,id)) {
           Ok(file) => {
             let mut writer = BufWriter::new(file);
             match serde_json::to_vec(&room) {
@@ -301,7 +300,6 @@ impl ApronLogStore {
     Some(Self {
       sequence:       sequence,
       config:         config.clone(),
-      path:           path.clone(),
       rooms:          rooms,
       users:          users,
       logs:           logs,
