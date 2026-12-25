@@ -64,8 +64,6 @@ impl TlsAcceptor {
   }
 
   pub fn accept(&self, stream: TcpStream) -> io::Result<Box<dyn IoStream>> {
-    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-    stream.set_write_timeout(Some(Duration::from_secs(5)))?;
     let tls_stream = self.acceptor.accept(stream).map_err(|err| io::Error::new(io::ErrorKind::ConnectionAborted,err))?;
     Ok(Box::new(tls_stream))
   }
