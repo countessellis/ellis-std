@@ -1,6 +1,6 @@
 use openssl::{
   error::ErrorStack,
-  ssl::{NameType,SniError,SslAcceptor,SslMethod,SslStream},
+  ssl::{NameType,SniError,SslAcceptor,SslContext,SslMethod,SslStream},
 };
 use std::{
   collections::HashMap,
@@ -10,9 +10,7 @@ use std::{
 
 use crate::{
   net::{SocketAddr,TcpStream},
-  security::{
-    certs::TlsCertBundle,
-  },
+  security::certs::{ServerCerts,TlsCertBundle},
   sync::Arc,
 };
 
@@ -40,16 +38,22 @@ pub struct TlsAcceptor {
 }
 
 impl TlsAcceptor {
-  pub fn new(default_bundle: &TlsCertBundle, domains: &[(&str,TlsCertBundle)]) -> Result<Self,ErrorStack> {
-    let mut contexts = HashMap::new();
-    for (host, bundle) in domains {
+  pub fn new(default_host: &str, certs: ServerCerts) -> Result<Self,ErrorStack> {
+    let mut contexts: HashMap<String,SslContext> = HashMap::new();
+    for (host,bundle) in &certs.certs {
       let mut domain_builder = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls())?;
       TlsCertBundle::apply_secret_bundle(&mut domain_builder, bundle)?;
-      contexts.insert(host.to_ascii_lowercase(), domain_builder.build().into_context());
+      contexts.insert(host.to_ascii_lowercase(),domain_builder.build().into_context());
     }
-    let contexts = Arc::new(contexts);
+    for (alt,primary) in &certs.alts {
+      if let Some(ctx) = contexts.get(&primary.to_ascii_lowercase()).cloned() {
+        contexts.insert(alt.to_ascii_lowercase(),ctx);
+      }
+    }
+    let default_bundle = certs.certs.get(default_host).or_else(|| certs.alts.get(default_host).and_then(|p| certs.certs.get(p))).or_else(|| certs.certs.values().next()).ok_or_else(ErrorStack::get)?;
     let mut acceptor = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls())?;
     TlsCertBundle::apply_secret_bundle(&mut acceptor,default_bundle)?;
+    let contexts = Arc::new(contexts);
     acceptor.set_servername_callback(move |ssl,_alert| {
       if let Some(hostname) = ssl.servername(NameType::HOST_NAME) {
         if let Some(ctx) = contexts.get(&hostname.to_ascii_lowercase()) {
