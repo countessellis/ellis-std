@@ -24,6 +24,8 @@ pub enum SecretsDBOperation {
   ListSecrets,
   #[cfg(feature = "cert-auth")]
   SignCert       { csr: SecretBox<X509ReqSecret>, profile: CertProfile, valid_days: u32 },
+  #[cfg(feature = "cert-auth")]
+  CACert,
   Exit,
   None,
 }
@@ -41,6 +43,7 @@ impl fmt::Display for SecretsDBOperation {
       Self::ListSecrets                  => write!(f,"list secrets"),
       #[cfg(feature = "cert-auth")]
       Self::SignCert       { .. }        => write!(f,"sign cert"),
+      Self::CACert                       => write!(f,"get CA cert"),
       Self::Exit                         => write!(f,"exit"),
       Self::None                         => write!(f,"none"),
     }

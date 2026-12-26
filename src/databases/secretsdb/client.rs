@@ -139,6 +139,21 @@ impl SecretsDBClient {
     }
   }
 
+  #[cfg(feature = "cert-auth")]
+  pub fn ca_cert(db: &Sender<SubsystemRequest>) -> Result<Artifact,String> {
+    log::debug!("Client submitting request to secrets subsystem for CA cert.");
+    match SubsystemRequest::send::<SecretsDBOperation,SecretsDBResponse>(db,SecretsDBOperation::CACert) {
+      Ok(response) => {
+        match response {
+          SecretsDBResponse::Artifact(artifact) => Ok(artifact.clone()),
+          SecretsDBResponse::Error(err) => Err(format!("Cert signing operation failed: {}",err)),
+          _ => Err(format!("Unexpected response from database, wrong message type!")),
+        }
+      },
+      Err(err) => Err(format!("Failed to receive response from database: {}",err)),
+    }
+  }
+
   pub fn exit(db: &Sender<SubsystemRequest>) -> Result<(),String> {
     log::debug!("Client submitting request to exit.");
     match SubsystemRequest::send::<SecretsDBOperation,SecretsDBResponse>(db,SecretsDBOperation::Exit) {

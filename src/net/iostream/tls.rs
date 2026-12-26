@@ -38,7 +38,7 @@ pub struct TlsAcceptor {
 }
 
 impl TlsAcceptor {
-  pub fn new(default_host: &str, certs: ServerCerts) -> Result<Self,ErrorStack> {
+  pub fn new(certs: &ServerCerts) -> Result<Self,ErrorStack> {
     let mut contexts: HashMap<String,SslContext> = HashMap::new();
     for (host,bundle) in &certs.certs {
       let mut domain_builder = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls())?;
@@ -50,7 +50,7 @@ impl TlsAcceptor {
         contexts.insert(alt.to_ascii_lowercase(),ctx);
       }
     }
-    let default_bundle = certs.certs.get(default_host).or_else(|| certs.alts.get(default_host).and_then(|p| certs.certs.get(p))).or_else(|| certs.certs.values().next()).ok_or_else(ErrorStack::get)?;
+    let default_bundle = certs.certs.get(&certs.default).or_else(|| certs.alts.get(&certs.default).and_then(|p| certs.certs.get(p))).or_else(|| certs.certs.values().next()).ok_or_else(ErrorStack::get)?;
     let mut acceptor = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls())?;
     TlsCertBundle::apply_secret_bundle(&mut acceptor,default_bundle)?;
     let contexts = Arc::new(contexts);

@@ -128,4 +128,8 @@ impl SecretsDB {
   pub fn delete_artifact(&mut self, label: &String) -> Option<()> {
     self.artifacts.delete(label)
   }
+
+  pub fn ca_cert(&mut self) -> Option<Artifact> {
+    self.artifacts.get(&"_ca_cert".to_string())
+  }
 }

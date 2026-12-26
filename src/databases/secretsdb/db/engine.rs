@@ -69,6 +69,14 @@ impl SecretsDB {
                   Err(err) => SecretsDBResponse::Error(err),
                 }
               },
+              #[cfg(feature = "cert-auth")]
+              SecretsDBOperation::CACert => {
+                log::debug!("Received request for CA certificate.");
+                match self.ca_cert() {
+                  Some(artifact) => SecretsDBResponse::Artifact(artifact),
+                  None           => SecretsDBResponse::None,
+                }
+              },
               SecretsDBOperation::Exit => {
                 exit = true;
                 self.save();
