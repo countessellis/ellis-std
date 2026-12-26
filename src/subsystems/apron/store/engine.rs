@@ -14,6 +14,15 @@ impl ApronStore {
           Ok(operation) => {
             let response: ApronResponse = match *operation.clone() {
               ApronOperation::ServerInfo => ApronResponse::ChatFrame(self.server.clone()),
+              ApronOperation::SendCommand { id, from, command } => match id {
+                Some(id) => {
+                  match self.exec_command(&id,&from,&command) {
+                    Ok(reply) => ApronResponse::ChatResult(reply),
+                    Err(err)  => ApronResponse::ChatError(err),
+                  }
+                },
+                _ => ApronResponse::Error("Request ID required for message requests to server.".to_string()),
+              },
               ApronOperation::SendMessage { id, from, message } => match id {
                 Some(id) => {
                   match self.append_to_room(&id,&from,&message) {
@@ -46,7 +55,7 @@ impl ApronStore {
                   _ => ApronResponse::Error("Invalid arguments.".to_string()),
                 }
               },
-              ApronOperation::Poll { last } => ApronResponse::ChatLogs(self.poll(&last)),
+              ApronOperation::Poll { last, me } => ApronResponse::ChatLogs(self.poll(&last,&me)),
               ApronOperation::Exit => {
                 exit = true;
                 ApronResponse::Exit
@@ -82,8 +91,8 @@ impl ApronStore {
     }
   }
   
-  pub fn poll(&self, last: &ApronId) -> Vec<ApronLog> {
-    self.logstore.poll(last)
+  pub fn poll(&self, last: &ApronId, user: &ApronUser) -> Vec<ApronLog> {
+    self.logstore.poll(last,user)
   }
 
   pub fn auth(&mut self, req_id: &ApronId, request: &ApronFrame) -> Result<(ApronUser,Option<ApronToken>),ApronError> {
@@ -118,6 +127,20 @@ impl ApronStore {
 
   pub fn get_room(&self, room_id: &ApronId) -> Option<(ApronRoom,ApronMessages)> {
     self.logstore.rooms.rooms.get(room_id).cloned()
+  }
+
+  pub fn exec_command(&mut self, req_id: &ApronId, from: &ApronUser, command: &ApronMessage) -> Result<ApronResult<Value>,ApronError> {
+    if command.message_id.is_some() { return Err(ApronError::new(&req_id,&ApronErrorCode::InvalidParams,&"Message ID invalid for commands".to_string())) }
+    if command.deleted.is_some()    { return Err(ApronError::new(&req_id,&ApronErrorCode::InvalidParams,&"Deleted invalid for commands".to_string())) }
+    if let Some(ref body) = command.body && let Some(ref text) = body.text {
+      let parts: Vec<&str> = text.split(" ").collect();
+      match parts[0].to_lowercase().trim() {
+        "/help" => Ok(ApronResult::new(&req_id,&serde_json::json!({}))),
+        _ => Err(ApronError::new(&req_id,&ApronErrorCode::InvalidParams,&"Invalid command".to_string())),
+      }
+    } else {
+      Err(ApronError::new(&req_id,&ApronErrorCode::InvalidParams,&"Command text required".to_string()))
+    }
   }
 
   pub fn append_to_room(&mut self, req_id: &ApronId, from: &ApronUser, req_message: &ApronMessage) -> Result<ApronResult<Value>,ApronError> {

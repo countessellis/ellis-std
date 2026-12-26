@@ -17,6 +17,8 @@ pub struct ApronRoom {
   pub title:       Option<String>,
   #[serde(skip_serializing_if = "Option::is_none")]
   pub description: Option<String>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  pub members:     Option<Vec<ApronUser>>,
 }
 
 impl ApronRoom {
@@ -26,6 +28,7 @@ impl ApronRoom {
       log_id:      log_id.clone(),
       title:       title.clone(),
       description: description.clone(),
+      members:     Some(Vec::new()),
     }
   }
 
@@ -66,6 +69,10 @@ impl ApronRooms {
 
   pub fn rooms(&self) -> Vec<ApronRoom> {
     self.rooms.values().map(|(room,_)| room.clone()).collect()
+  }
+
+  pub fn user_rooms(&self, user: &ApronUser) -> Vec<ApronId> {
+    self.rooms.iter().filter(|(_,(room,_))| { room.members.as_ref().is_some_and(|members| members.iter().any(|m| m.user_id == user.user_id)) }).map(|(id,_)| id.clone()).collect()
   }
 
   pub fn update_message(&mut self, req_id: &ApronId, from: &ApronUser, new_log_id: &ApronId, message: &ApronMessage) -> Result<ApronMessage,ApronError> {

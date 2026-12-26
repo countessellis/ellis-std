@@ -16,6 +16,7 @@ pub enum ApronFrame {
     #[serde(skip_serializing_if = "Option::is_none")]
     token:     Option<String>,
   },
+  Command(ApronMessage),
   History {
     #[serde(skip_serializing_if = "Option::is_none")]
     room_id: Option<ApronId>,
@@ -68,6 +69,7 @@ impl fmt::Display for ApronFrame {
   fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
     match self {
       Self::Auth        { .. } => write!(f,"auth"),
+      Self::Command     { .. } => write!(f,"command"),
       Self::Me          { .. } => write!(f,"me"),
       Self::History     { .. } => write!(f,"history"),
       Self::Message     { .. } => write!(f,"message"),

@@ -19,6 +19,7 @@ pub struct ApronLogStore {
   pub rooms:          ApronRooms,
   pub users:          ApronUsers,
   pub logs:           Vec<ApronLog>,
+  pub notices:        ApronNotices,
   pub known_messages: HashMap<ApronId,ApronId>,
 }
 
@@ -46,13 +47,14 @@ impl ApronLogStore {
     ApronId::new(self.sequence.sequence.saturating_sub(1).to_string())
   }
 
-  pub fn poll(&self, last: &ApronId) -> Vec<ApronLog> {
-    let Some(last) = last.to_time() else { return Vec::new(); };
+  pub fn poll(&self, last_id: &ApronId, user: &ApronUser) -> Vec<ApronLog> {
+    let Some(last) = last_id.to_time() else { return Vec::new(); };
     let mut frames = Vec::new();
     for entry in &self.logs {
       if let (Some(id),ApronLogPayload::Message(_)) = (entry.log_id.to_time(),&entry.payload) && id > last { frames.push(entry.clone()) };
       if let (Some(id),ApronLogPayload::User(_)) = (entry.log_id.to_time(),&entry.payload) && id > last { frames.push(entry.clone()) };
     }
+    frames.extend(self.notices.new_notices(&user.user_id,&self.rooms.user_rooms(&user),last_id));
     let oldest = frames.first().map_or("none",|entry| &entry.log_id);
     let newest = frames.last().map_or("none",|entry| &entry.log_id);
     if frames.len() > 0 { log::debug!("Poll request, returning {} messages newer than {}, oldest: {}, newest: {}.",frames.len(),last,oldest,newest); }
@@ -254,6 +256,7 @@ impl ApronLogStore {
           log_id:      Some(id.clone()),
           title:       if !room_title.is_empty()       { Some(room_title)       } else { None },
           description: if !room_description.is_empty() { Some(room_description) } else { None },
+          members:     Some(Vec::new()),
         };
         rooms.insert(default_room.room_id.clone(),(default_room.clone(),Default::default()));
         let room = default_room.to_log(&id);
@@ -303,6 +306,7 @@ impl ApronLogStore {
       rooms:          rooms,
       users:          users,
       logs:           logs,
+      notices:        Default::default(),
       known_messages: known_messages,
     })
   }

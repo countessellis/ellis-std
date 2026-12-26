@@ -33,6 +33,7 @@ impl ApronAgent {
     log::debug!("Received Frame: {:?}",frame);
     match frame {
       ApronFrame::Auth    { .. } => self.auth(&id,&frame),
+      ApronFrame::Command { .. } => self.command(&id,&mut frame),
       ApronFrame::History { .. } => self.history(&id,&frame),
       ApronFrame::Me      { .. } => self.me(&id,&frame),
       ApronFrame::Message { .. } => self.message(&id,&mut frame),
@@ -83,9 +84,9 @@ impl ApronAgent {
   }
 
   pub fn poll(&mut self) -> Vec<String> {
-    if self.you.is_none() { return Vec::new() }
+    let Some(ref you) = self.you else { return Vec::new(); };
     let last: u64 = self.last.to_time().unwrap_or(0);
-    match SubsystemRequest::send::<ApronOperation,ApronResponse>(&self.chat,ApronOperation::Poll { last: self.last.clone() } ) {
+    match SubsystemRequest::send::<ApronOperation,ApronResponse>(&self.chat,ApronOperation::Poll { last: self.last.clone(), me: you.clone() } ) {
       Ok(response) => {
         match response {
           ApronResponse::ChatLogs(logs) => {
@@ -203,6 +204,36 @@ impl ApronAgent {
     } else { None }
   }
 
+  pub fn command(&mut self, id: &Option<ApronId>, frame: &mut ApronFrame) -> Option<String> {
+    if let Some(id) = id {
+      match frame.clone() {
+        ApronFrame::Command(command) => {
+          let Some(ref you) = self.you else {
+            return Some(ApronError::new(&id,&ApronErrorCode::Denied,&"Please authenticate before sending".to_string()).to_string());
+          };
+          if command.body.as_ref().is_none_or(|body| body.text.is_none()) {
+            Some(ApronError::new(&id,&ApronErrorCode::InvalidParams,&"Command text required".to_string()).to_string())
+          } else {
+            match SubsystemRequest::send::<ApronOperation,ApronResponse>(&self.chat,ApronOperation::SendCommand { id: Some(id.clone()), from: you.clone(), command: command } ) {
+              Ok(response) => {
+                match response {
+                  ApronResponse::ChatResult(reply) => Some(reply.to_string()),
+                  ApronResponse::ChatError(err) => Some(err.to_string()),
+                  _ => Some(ApronError::new(&id,&ApronErrorCode::InternalError,&"Failed to execute command".to_string()).to_string()),
+                }
+              },
+              Err(err) => { 
+                log::error!("Failed to receive response from apron: {}",err);
+                None
+              },
+            }
+          }
+        },
+        _ => Some(ApronError::new(&id,&ApronErrorCode::InternalError,&"Failed to execute command".to_string()).to_string()),
+      }
+    } else { None }
+  }
+
   pub fn message(&mut self, id: &Option<ApronId>, frame: &mut ApronFrame) -> Option<String> {
     if let Some(id) = id {
       match frame.clone() {
@@ -210,8 +241,8 @@ impl ApronAgent {
           let Some(ref you) = self.you else {
             return Some(ApronError::new(&id,&ApronErrorCode::Denied,&"Please authenticate before sending".to_string()).to_string());
           };
-          if let Some(ref body) = message.body && body.text.is_none() && body.embeds.is_none() {
-            Some(ApronError::new(&id,&ApronErrorCode::InvalidParams,&"Body or embeds required".to_string()).to_string())
+          if message.body.as_ref().is_none_or(|body| body.text.is_none() && body.embeds.is_none()) {
+            Some(ApronError::new(&id,&ApronErrorCode::InvalidParams,&"Body text or embeds required".to_string()).to_string())
           } else {
             match SubsystemRequest::send::<ApronOperation,ApronResponse>(&self.chat,ApronOperation::SendMessage { id: Some(id.clone()), from: you.clone(), message: message } ) {
               Ok(response) => {
@@ -228,7 +259,7 @@ impl ApronAgent {
             }
           }
         },
-        _ => Some(ApronError::new(&id,&ApronErrorCode::InternalError,&"Failed to update you".to_string()).to_string()),
+        _ => Some(ApronError::new(&id,&ApronErrorCode::InternalError,&"Failed to execute command".to_string()).to_string()),
       }
     } else { None }
   }
